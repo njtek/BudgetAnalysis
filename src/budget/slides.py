@@ -26,6 +26,19 @@ from .report_market import join_and, lcf
 SRC = "Source: Union Budget documents; staff calculations."
 KIND = {"Actual": "", "A": "", "RE": " RE", "BE": " BE"}
 
+# theme -> ministries whose allocation funds it
+FUNDED_BY = {
+    "Infrastructure and transport": r"Railways|Road Transport|Ports, Shipping|Civil Aviation",
+    "Manufacturing and technology": r"Electronics and Information|Heavy Industries|Promotion of Industry|Textiles|Science and Technology",
+    "Small firms, jobs and skills": r"Micro, Small|Skill Development|Labour and Employment",
+    "Farms and villages": r"Agriculture and Farmers|Agricultural Research|Rural Development|Fisheries|Animal Husbandry|Fertilisers",
+    "Health and education": r"Health and Family|Health Research|School Education|Higher Education|Ayush",
+    "Energy and climate": r"Ministry of Power|New and Renewable|Atomic Energy|Environment, Forests|Ministry of Coal",
+    "Cities, housing and water": r"Housing and Urban|Drinking Water",
+    "Women, youth and welfare": r"Women and Child|Social Justice|Tribal|Youth Affairs|Persons with Disabilities|Minority",
+    "Defence and security": r"^Defence Services|Capital Outlay on Defence",
+}
+
 
 def _lc(v, d=2):
     return f"Rs {v / 1e5:,.{d}f} lakh crore"
@@ -396,9 +409,13 @@ class Deck:
                 K.table(s, x, K.TOP + 0.38, wd, ["Scheme", self.BE, self.RE, "Change"], [[a, inr(b["be_next"]), inr(b["re"]) if b["re"] else "New", diff(b)] for a, b in rows], head, size=12)
 
     def priorities(self):
-        zero = {k: 0 for k in SI.THEMES}
-        tg = self.growth("total_expenditure")
-        rows = SI.words_and_money(zero, zero, self.detail.get("ministries"), tg)
+        tg, rows = self.growth("total_expenditure"), []
+        for theme, names in FUNDED_BY.items():
+            ms = [m for m in self.detail.get("ministries") or [] if re.search(names, m["name"]) and m.get("be_next") and m.get("re")]
+            if ms:
+                be = sum(m["be_next"] for m in ms)
+                rows.append({"theme": theme, "be": be, "growth": be / sum(m["re"] for m in ms) - 1})
+        rows.sort(key=lambda r: -r["growth"])
         if len(rows) < 4 or tg is None:
             return
         fast, slow = [r for r in rows if r["growth"] > tg], [r for r in rows if r["growth"] <= tg]
