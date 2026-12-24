@@ -93,7 +93,7 @@ def test_only_budget_at_a_glance():
 def test_misread_past_budget_is_not_charted():
     """The stored FY25 table is shifted by one column, so its earlier-year figures must not reach the history."""
     by, _ = _real(2026)
-    ok = slides.trusted(by, 2026)
+    ok = quality.trusted(by, 2026)
     assert set(ok[2024]["items"]["total_expenditure"]) == {"be_next"} and "actual" in ok[2026]["items"]["total_expenditure"]
 
 

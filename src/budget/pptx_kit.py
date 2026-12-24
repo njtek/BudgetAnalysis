@@ -4,11 +4,13 @@ Fonts, colours, the brand name and page numbers live in the theme, master and la
 the whole deck in one place (View > Slide Master)."""
 import io
 import math
+import re
+from pathlib import Path
 
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
-from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_TICK_LABEL_POSITION, XL_TICK_MARK
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_MARKER_STYLE, XL_TICK_LABEL_POSITION, XL_TICK_MARK
 from pptx.enum.dml import MSO_THEME_COLOR as T
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
@@ -19,14 +21,15 @@ from pptx.util import Inches, Pt
 from .brand import NAME
 
 FONT = "Calibri"
+ICONS = Path(__file__).resolve().parent / "assets" / "icons"  # Lucide, ISC licence
 THEME = {"dk1": "262626", "lt1": "FFFFFF", "dk2": "1F3888", "lt2": "EDF2FB", "accent1": "1F3888", "accent2": "2457C5",
          "accent3": "9DC3E6", "accent4": "C55A11", "accent5": "F4B183", "accent6": "7F9FBF", "hlink": "2457C5", "folHlink": "7F9FBF"}
 NAVY, BLUE, LIGHT, ORANGE, PEACH, STEEL = T.ACCENT_1, T.ACCENT_2, T.ACCENT_3, T.ACCENT_4, T.ACCENT_5, T.ACCENT_6
 WHITE, PALE, INK = T.BACKGROUND_1, T.BACKGROUND_2, T.TEXT_1
 GREY = RGBColor(0x59, 0x59, 0x59)
-W, H, M = 13.333, 7.5, 0.6              # slide size and side margin, inches
-TOP, BOTTOM, CW = 1.75, 6.55, W - 2 * M  # content area
-TAG, SOURCE, BODY, BRAND = 13, 14, 15, 16  # placeholder numbers on the layouts
+W, H, M = 13.333, 7.5, 0.5              # slide size and side margin, inches
+TOP, BOTTOM, CW = 1.42, 6.68, W - 2 * M  # content area
+TAG, SOURCE, BRAND = 13, 14, 16  # placeholder numbers on the layouts
 
 
 # ------------------------------------------------------------------ theme, master, layouts
@@ -93,19 +96,18 @@ def _theme(prs):
 
 
 def new_deck(footer: str) -> Presentation:
-    """Empty 16:9 deck with four layouts: Cover, Title only, Chart and commentary, Closing."""
+    """Empty 16:9 deck with three layouts: Cover, Title only, Closing."""
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(W), Inches(H)
     _theme(prs)
-    title = _ph(2, "Title", 'type="title"', (M, 0.72, CW, 0.9), 24, "tx2", "Key message", bold=True)
-    tag = _ph(3, "Section", f'type="body" sz="quarter" idx="{TAG}"', (M, 0.4, CW, 0.27), 11, "accent4", "SECTION", bold=True, caps=60)
-    src = _ph(4, "Source", f'type="body" sz="quarter" idx="{SOURCE}"', (M, 6.66, CW, 0.3), 10, "accent6", "Source", italic=True, anchor="b").replace('<a:schemeClr val="accent6"/>', '<a:srgbClr val="595959"/>')
-    body = _ph(5, "Commentary", f'type="body" sz="half" idx="{BODY}"', (8.55, TOP, W - M - 8.55, BOTTOM - TOP), 15, "tx1", "Commentary", bullet=True)
+    title = _ph(2, "Title", 'type="title"', (M, 0.6, CW, 0.74), 22, "tx2", "Key message", bold=True)
+    tag = _ph(3, "Section", f'type="body" sz="quarter" idx="{TAG}"', (M, 0.32, CW, 0.24), 10.5, "accent4", "SECTION", bold=True, caps=60)
+    src = _ph(4, "Source", f'type="body" sz="quarter" idx="{SOURCE}"', (M, 6.76, CW, 0.22), 9, "accent6", "Source", italic=True, anchor="b").replace('<a:schemeClr val="accent6"/>', '<a:srgbClr val="595959"/>')
     _fill_tree(prs.slide_master, [
         title, _ph(3, "Text", 'type="body" idx="1"', (M, TOP, CW, BOTTOM - TOP), 15, "tx1", "Text", bullet=True),
-        _static(10, "Brand name", (M, 7.05, 4, 0.22), f"<a:r>{_SMALL}<a:t>{NAME}</a:t></a:r>"),
-        _static(11, "Footer", (4.67, 7.05, 4, 0.22), f"<a:r>{_SMALL}<a:t>{footer}</a:t></a:r>", "ctr"),
-        _static(12, "Page number", (W - M - 2, 7.05, 2, 0.22), f'<a:fld id="{{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}}" type="slidenum">{_SMALL}<a:t>1</a:t></a:fld>', "r")])
+        _static(10, "Brand name", (M, 7.1, 4, 0.22), f"<a:r>{_SMALL}<a:t>{NAME}</a:t></a:r>"),
+        _static(11, "Footer", (4.67, 7.1, 4, 0.22), f"<a:r>{_SMALL}<a:t>{footer}</a:t></a:r>", "ctr"),
+        _static(12, "Page number", (W - M - 2, 7.1, 2, 0.22), f'<a:fld id="{{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}}" type="slidenum">{_SMALL}<a:t>1</a:t></a:fld>', "r")])
     for el in prs.slide_master._element.findall(qn("p:hf")):
         prs.slide_master._element.remove(el)
     L = list(prs.slide_layouts)
@@ -116,17 +118,16 @@ def new_deck(footer: str) -> Presentation:
     bars = [_bar(20 + i, 9.0 + i * 0.62, h) for i, h in enumerate((1.2, 1.7, 1.5, 2.3, 2.9, 3.7))]
     _fill_tree(L[0], bars + dark(48, 2.5, 0.9) + [_ph(6, "Logo", 'type="pic" idx="17"', (W - 0.9 - 2.2, 0.6, 2.2, 0.7), 12, "accent3", "Click to add your logo", anchor="ctr", algn="ctr")], "Cover")
     _fill_tree(L[5], [title, tag, src], "Title only")
-    _fill_tree(L[1], [title, tag, src, body], "Chart and commentary")
     _fill_tree(L[2], dark(36, 0.7, 5.0)[:1] + [_ph(3, "Text", 'type="body" idx="1"', (0.9, 2.1, W - 1.8, 4.6), 14, "bg1", "Text", algn="l")], "Closing")
     for i in (0, 2):
         c = L[i]._element.cSld
         c.insert(0, parse_xml(f'<p:bg {nsdecls("p", "a")}><p:bgPr><a:solidFill><a:schemeClr val="tx2"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>'))
         L[i]._element.set("showMasterSp", "0")
-    for i, kind in ((5, "titleOnly"), (1, "obj"), (2, "obj"), (0, "title")):
+    for i, kind in ((5, "titleOnly"), (2, "obj"), (0, "title")):
         L[i]._element.set("type", kind)
-    for i in (10, 9, 8, 7, 6, 4, 3):
+    for i in (10, 9, 8, 7, 6, 4, 3, 1):
         prs.slide_layouts.remove(L[i])
-    prs.layouts = {"cover": L[0], "title": L[5], "chart": L[1], "closing": L[2]}
+    prs.layouts = {"cover": L[0], "title": L[5], "closing": L[2]}
     return prs
 
 
@@ -178,18 +179,92 @@ def box(slide, x, y, w, h, name, fill=None, shape=MSO_SHAPE.RECTANGLE):
     return s
 
 
-def bullets(ph, items, height=BOTTOM - TOP):
-    """Fill the commentary placeholder; the last points drop off if they would not fit."""
-    width, used, first = ph.width / 914400 - 0.25, 0, True
-    for it in items:
-        parts = [(it, None)] if isinstance(it, str) else it
-        need = lines("".join(t for t, _ in parts), width, 15) * 15 * 1.2 / 72 + 0.125
-        if used + need > height and not first:
-            break
-        used += need
-        p = ph.text_frame.paragraphs[0] if first else ph.text_frame.add_paragraph()
-        p.alignment, first = PP_ALIGN.JUSTIFY, False
-        write(p, parts)
+def fit(text, w, h, sizes=(12, 11.5, 11, 10.5)):
+    """(text, size) that fits a box: the largest size that does, else the smallest with closing sentences left out."""
+    tall = lambda x, s: lines(x, w, s) * s * 1.2 / 72
+    for s in sizes:
+        if tall(text, s) <= h:
+            return text, s
+    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
+    while len(parts) > 1 and tall(" ".join(parts), sizes[-1]) > h:
+        parts.pop()
+    text = " ".join(parts)
+    return text, next((s for s in sizes if tall(text, s) <= h), sizes[-1])
+
+
+def icon(slide, name, x, y, d=0.4, fill=NAVY):
+    """White line icon on a coloured disc; fill=None for the bare icon."""
+    if fill is not None:
+        c = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(y), Inches(d), Inches(d))
+        c.name = f"Icon disc {name}"
+        c._element.remove(c._element.find(qn("p:style")))
+        c.fill.solid()
+        _color(c.fill.fore_color, fill)
+        c.line.fill.background()
+        x, y, d = x + d * 0.22, y + d * 0.22, d * 0.56
+    p = slide.shapes.add_picture(str(ICONS / f"{name}.png"), Inches(x), Inches(y), Inches(d), Inches(d))
+    p.name = f"Icon {name}"
+    p._element.nvPicPr.cNvPr.set("descr", "")
+    return p
+
+
+HEAD = 0.54  # height of a card's icon and heading
+
+
+def card(slide, x, y, w, h, icon_, head, text, value=None, tone=NAVY, share=None, sizes=(12, 11.5, 11, 10.5)):
+    """Pale panel: icon and heading on top, an optional large figure, then the text. share draws a progress bar at the foot."""
+    box(slide, x, y, w, h, f"Card {head}", PALE)
+    icon(slide, icon_, x + 0.12, y + 0.11, 0.38, tone)
+    hs = 13 if lines(head, w - 0.75, 13) == 1 else 11.5
+    b = box(slide, x + 0.6, y + 0.08, w - 0.7, 0.44, head)
+    b.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    write(b.text_frame.paragraphs[0], head, hs, tone, True)
+    top = y + HEAD
+    if value:
+        v = box(slide, x + 0.14, top, w - 0.28, 0.36, head + " figure")
+        write(v.text_frame.paragraphs[0], value, 19, NAVY, True)
+        top += 0.38
+    foot = y + h - (0.24 if share is not None else 0.06)
+    text, size = fit(text, w - 0.28, foot - top, sizes)
+    write(box(slide, x + 0.14, top, w - 0.28, foot - top, head + " text").text_frame.paragraphs[0], text, size, INK)
+    if share is not None:
+        full = w - 0.28
+        box(slide, x + 0.14, y + h - 0.17, full, 0.07, head + " bar track", WHITE)
+        if share > 0:
+            box(slide, x + 0.14, y + h - 0.17, max(full * min(share, 1), 0.04), 0.07, head + " bar", tone)
+
+
+def cards(slide, x, y, w, h, items, cols, gap=0.14):
+    """Grid of cards. items = [(icon, heading, text)] or [(icon, heading, text, figure)]."""
+    items = [i for i in items if i]
+    if not items:
+        return
+    cols = min(cols, len(items))
+    n = math.ceil(len(items) / cols)
+    ch = (h - gap * (n - 1)) / n
+    in_row = lambda i: cols if i // cols < n - 1 else len(items) - cols * (n - 1)  # a short last row spreads out
+    wide = [(w - gap * (in_row(i) - 1)) / in_row(i) for i in range(len(items))]
+    room = lambda it: ch - HEAD - 0.06 - (0.38 if len(it) > 3 else 0)
+    size = min(fit(it[2], cw - 0.28, room(it))[1] for it, cw in zip(items, wide))  # one text size for the whole grid
+    for i, (it, cw) in enumerate(zip(items, wide)):
+        card(slide, x + i % cols * (cw + gap), y + i // cols * (ch + gap), cw, ch, it[0], it[1], it[2], it[3] if len(it) > 3 else None, sizes=tuple(dict.fromkeys((size, 10.5))))
+
+
+def strip(slide, text, label="Our read", y=None, h=0.6):
+    """Navy band at the foot of the content with the conclusion."""
+    y = BOTTOM - h if y is None else y
+    box(slide, M, y, CW, h, "Conclusion", NAVY)
+    icon(slide, "lightbulb", M + 0.16, y + h / 2 - 0.15, 0.3, None)
+    a = box(slide, M + 0.58, y, 1.0, h, "Conclusion label")
+    t = box(slide, M + 1.6, y, CW - 1.8, h, "Conclusion text")
+    a.text_frame.vertical_anchor = t.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    write(a.text_frame.paragraphs[0], label, 13, PEACH, True)
+    text, size = fit(text, CW - 1.8, h - 0.06, (13, 12, 11))
+    write(t.text_frame.paragraphs[0], text, size, WHITE)
+
+
+def heading(slide, x, y, w, text):
+    write(box(slide, x, y, w, 0.26, text).text_frame.paragraphs[0], text, 12, NAVY, True)
 
 
 # ------------------------------------------------------------------ tables
@@ -200,12 +275,12 @@ def _edge(cell, color="D9E2F3", w=6350):
         pr.append(parse_xml(f'<a:{e} {nsdecls("a")} w="{w if e == "lnB" else 0}">{inner}</a:{e}>'))
 
 
-def table(slide, x, y, widths, heads, rows, name, size=13, left=(0,), strong=(), focus=None, signal=None, height=None):
+def table(slide, x, y, widths, heads, rows, name, size=11.5, left=(0,), strong=(), focus=None, signal=None, height=None):
     """Navy header, hairline rows. strong = bold rows, focus = highlighted column, signal = column of Positive/Negative words.
     Rows past the available height are left out, so a table never runs off the slide."""
     height = height or BOTTOM - y
-    lh, pad = size * 1.2 / 72, 0.13
-    need = lambda r: max(lines(v, w - 0.2, size) for v, w in zip(r, widths)) * lh + pad
+    lh, pad = size * 1.2 / 72, 0.1
+    need = lambda r: max(lines(v, w - 0.16, size) for v, w in zip(r, widths)) * lh + pad
     hh = need(heads)
     keep, used = [], hh
     for r in rows:
@@ -223,8 +298,8 @@ def table(slide, x, y, widths, heads, rows, name, size=13, left=(0,), strong=(),
         t.rows[i].height = Inches(need(r))
         for j, v in enumerate(r):
             c = t.cell(i, j)
-            c.margin_left = c.margin_right = Inches(0.1)
-            c.margin_top = c.margin_bottom = Inches(0.05)
+            c.margin_left = c.margin_right = Inches(0.08)
+            c.margin_top = c.margin_bottom = Inches(0.03)
             c.vertical_anchor = MSO_ANCHOR.MIDDLE
             fill = NAVY if i == 0 else PALE if (j == focus or i - 1 in strong) else WHITE
             c.fill.solid()
@@ -232,7 +307,7 @@ def table(slide, x, y, widths, heads, rows, name, size=13, left=(0,), strong=(),
             _edge(c)
             p = c.text_frame.paragraphs[0]
             p.alignment = PP_ALIGN.LEFT if j in left else PP_ALIGN.CENTER if j == signal else PP_ALIGN.RIGHT
-            tone = {"Positive": BLUE, "Conservative": BLUE, "Negative": ORANGE, "Stretch": ORANGE}.get(v) if j == signal and i else None
+            tone = {"Positive": BLUE, "Conservative": BLUE, "Negative": ORANGE, "Stretch": ORANGE}.get(str(v).split(",")[0]) if j == signal and i else None
             write(p, str(v), size, WHITE if i == 0 else tone or (NAVY if i - 1 in strong else INK), bold=i == 0 or i - 1 in strong or j == focus or tone is not None)
     return gf
 
@@ -241,12 +316,11 @@ def table(slide, x, y, widths, heads, rows, name, size=13, left=(0,), strong=(),
 _KIND = {"bar": XL_CHART_TYPE.COLUMN_CLUSTERED, "stack": XL_CHART_TYPE.COLUMN_STACKED, "barh": XL_CHART_TYPE.BAR_CLUSTERED, "line": XL_CHART_TYPE.LINE}
 
 
-def chart(slide, kind, cats, series, x, y, w, h, name, fmt="0.0", labels=True, points=None, title=None, size=11, vmin=None, vmax=None):
+def chart(slide, kind, cats, series, x, y, w, h, name, fmt="0.0", labels=True, points=None, title=None, size=10.5, vmin=None, vmax=None):
     """Editable chart. series = [(name, values, theme colour)]; points = colour per bar of a single series."""
     if title:
-        tb = box(slide, x, y, w, 0.28, name + " title")
-        write(tb.text_frame.paragraphs[0], title, 13, NAVY, True)
-        y, h = y + 0.33, h - 0.33
+        heading(slide, x, y, w, title)
+        y, h = y + 0.28, h - 0.28
     cd = CategoryChartData(number_format=fmt)
     cd.categories = cats
     for n, v, _ in series:
@@ -288,9 +362,8 @@ def chart(slide, kind, cats, series, x, y, w, h, name, fmt="0.0", labels=True, p
     for i, (s, (_, vals, col)) in enumerate(zip(plot.series, series)):
         if kind == "line":
             s.smooth = False
-            s.format.line.width = Pt(2.5)
+            s.format.line.width = Pt(2.25)
             _color(s.format.line.color, col)
-            from pptx.enum.chart import XL_MARKER_STYLE
             s.marker.style = XL_MARKER_STYLE.NONE
             last = max(k for k, v in enumerate(vals) if v is not None)
             for k in {last, max((k for k, v in enumerate(vals) if v is not None), key=lambda k: vals[k])} if labels else {last}:
