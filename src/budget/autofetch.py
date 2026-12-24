@@ -119,6 +119,8 @@ def financing_check(pdf: Path, det: dict, year: int) -> tuple[str, bool]:
     if not new.get("financing"):
         return f"Budget {year}: Sources of Financing Fiscal Deficit not found in Budget at a Glance", True
     lost = year >= 2026 and not new.get("debt_trend")
+    if lost:
+        print(f"::notice::debt chart text: {deficit.chart_text(pdf)}")  # what the reader saw, to fix it from the run page
     diff = [k for k in ("financing", "debt_trend") if new.get(k) and det.get(k) and
             ([(r["key"], *(r[c] for c in deficit.COLS)) for r in new[k]["rows"]] != [(r["key"], *(r[c] for c in deficit.COLS)) for r in det[k]["rows"]]
              if k == "financing" else new[k] != det[k])]

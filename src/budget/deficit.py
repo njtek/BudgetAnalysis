@@ -82,6 +82,18 @@ def parse_chart(words) -> list[dict]:
     return out
 
 
+def chart_text(path) -> str:
+    """Numbers and words with positions on the debt chart's page, for diagnosing a failed read."""
+    import pdfplumber
+    with pdfplumber.open(path) as pdf:
+        for i, page in enumerate(pdf.pages):
+            words = page.extract_words()
+            if any("DEBT" in w["text"] for w in words) and sum("%" in w["text"] for w in words) > 20:
+                low = [w for w in words if w["top"] > page.height * 0.45 and w["text"].isascii()]
+                return f"page {i + 1}: " + " ".join(f"{w['text']}@{w['x0']:.0f},{w['top']:.0f}" for w in low)[:3500]
+    return "no page with DEBT and percentages"
+
+
 def read(path) -> dict:
     """{"financing": ..., "debt_trend": [...]} from a Budget at a Glance file (full booklet or bag2; PDF or Excel)."""
     if path.suffix in (".xlsx", ".xls"):
