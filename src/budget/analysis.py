@@ -162,17 +162,25 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
     return out, label, score
 
 
+def new_supply(detail) -> list:
+    """G-secs sold for cash each year, Rs crore. Gross borrowing also counts switches, which swap one bond for another
+    and bring no new paper to the market. Documents that do not show the split give the gross figure."""
+    r = trend_rows(detail or {})[2]
+    gross = r.get("gross_market_borrowings") or []
+    at = lambda k, i: (r.get(k) or [None] * len(gross))[i]
+    return [at("fresh_borrowings", i) or (g - (at("switching", i) or 0) if g else None) for i, g in enumerate(gross)]
+
+
 def weekly_supply(detail, prev_detail=None):
-    """Average gross G-sec issuance a week, Rs crore: {cur, prev_be, prev, prev_kind}.
+    """Average new G-sec supply a week, Rs crore, without switches: {cur, prev_be, prev, prev_kind}.
     prev is last year's latest figure (RE, or Actual once published); prev_be is what last year's Budget had planned."""
-    _, kinds, r = trend_rows(detail)
-    gb = r.get("gross_market_borrowings") or []
-    if not gb or not gb[-1]:
+    kinds, new = trend_rows(detail)[1], new_supply(detail)
+    if not new or not new[-1]:
         return None
-    old = (trend_rows(prev_detail or {})[2].get("gross_market_borrowings") or [None])[-1]
-    prev = gb[-2] if len(gb) > 1 else None
-    return {"cur": gb[-1] / 52, "prev_be": old / 52 if old else None, "prev": prev / 52 if prev else None,
-            "prev_kind": (kinds or ["RE"] * len(gb))[-2] if len(gb) > 1 else ""}
+    old = (new_supply(prev_detail) or [None])[-1]
+    prev = new[-2] if len(new) > 1 else None
+    return {"cur": new[-1] / 52, "prev_be": old / 52 if old else None, "prev": prev / 52 if prev else None,
+            "prev_kind": (kinds or ["RE"] * len(new))[-2] if len(new) > 1 else ""}
 
 
 def deficit_drivers(parsed):
