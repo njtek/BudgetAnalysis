@@ -150,7 +150,7 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
     if store:  # save detail/bonds/expenditure JSON made this run
         for y in by_year:
             persist.push(store, y, data / "parsed")
-    wb = excel.build_workbook(by_year)
+    wb = excel.build_workbook(by_year, details={**dets, year: det})
     xb = io.BytesIO(); wb.save(xb)
     return {"docx": report.to_bytes(doc), "xlsx": xb.getvalue(), "commentary": com, "parsed": parsed, "quality_notes": notes,
             "diagnostics": {"missing": parsed.get("missing", []), "number_checks": com["warnings"], "quality": notes,

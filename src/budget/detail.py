@@ -42,6 +42,21 @@ def _add_extras(out: dict, raw: Path) -> bool:
     return True
 
 
+def _add_base(out: dict, raw: Path) -> bool:
+    """Parse the main tables of any document whose tables are not stored yet (PDFs can arrive days apart)."""
+    added = False
+    for name, marker, fn in (("receipt.pdf", "abstract", lambda p: {"trends": receipts.trends(p), "abstract": receipts.abstract(p)}),
+                             ("expenditure_profile.pdf", "ministries", expprofile.statements)):
+        p = raw / name
+        if p.exists() and marker not in out:
+            try:
+                out.update(fn(p))
+            except Exception as e:  # keep going; report missing parts
+                out.setdefault("errors", []).append(f"{name}: {e}")
+            added = True
+    return added
+
+
 def load(year: int, data: Path) -> dict:
     """Detail tables: cache in data/parsed (temp dir first, then the bundled repo data), then raw PDFs."""
     raw = data / "raw" / str(year)
@@ -49,21 +64,15 @@ def load(year: int, data: Path) -> dict:
         cache = base / "parsed" / f"{year}_detail.json"
         if cache.exists():
             out = json.loads(cache.read_text())
-            if _add_extras(out, raw):  # newer docs on disk fill in missing tables
+            base_added = _add_base(out, raw)
+            if _add_extras(out, raw) or base_added:  # newer docs on disk fill in missing tables
                 tmp = data / "parsed" / f"{year}_detail.json"
                 tmp.parent.mkdir(parents=True, exist_ok=True)
                 tmp.write_text(json.dumps(out))
             return out
     cache = data / "parsed" / f"{year}_detail.json"
     out = {}
-    for name, fn in (("receipt.pdf", lambda p: {"trends": receipts.trends(p), "abstract": receipts.abstract(p)}),
-                     ("expenditure_profile.pdf", expprofile.statements)):
-        p = raw / name
-        if p.exists():
-            try:
-                out.update(fn(p))
-            except Exception as e:  # keep going; report missing parts
-                out.setdefault("errors", []).append(f"{name}: {e}")
+    _add_base(out, raw)
     _add_extras(out, raw)
     if out:
         cache.parent.mkdir(parents=True, exist_ok=True)
