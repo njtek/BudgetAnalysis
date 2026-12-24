@@ -3,7 +3,30 @@
 GDP per FY comes from detail.gdp_table() (newest budget's figure per FY wins, see pipeline).
 Column order everywhere: actual (FY-2), BE (FY-1), RE (FY-1), BE (FY).
 """
+import re
+import textwrap
+
+from .analyst import inr
 from .detail import gdp_table
+
+
+def num(v):
+    """Rs crore with Indian digit grouping (15,74,431); negatives in brackets."""
+    return "n/a" if v is None else inr(v) if v >= 0 else f"({inr(-v)})"
+
+
+def signed(v, dp=2):
+    """Signed number without a sign on zero: +0.04, -0.30, 0.00."""
+    s = f"{v:+.{dp}f}"
+    return s[1:] if not float(s) else s
+
+
+_JUNK = re.compile(r"\s+(?:CENTRAL SECTOR|CENTRALLY SPONSORED) SCHEMES\b.*$|\s+Department of (?:Water Resources|Land Resources)\b.*$")
+
+
+def short(name, width=72):
+    """Scheme or ministry name without stray page headers, cut at a word boundary."""
+    return textwrap.shorten(_JUNK.sub("", str(name)), width, placeholder=" ...")
 
 
 def gdp_cols(year: int):
@@ -30,7 +53,7 @@ def cells(vals4, g4, dp=2):
         return ["", ""]
     cur, prv = pct(vals4[3], g4[3]), pct(vals4[2], g4[2])
     return ["" if cur is None else f"{cur:.{dp}f}%",
-            "" if cur is None or prv is None else f"{cur - prv:+.{dp}f} pp"]
+            "" if cur is None or prv is None else f"{signed(cur - prv, dp)} pp"]
 
 
 def gdp_row(vals4, g4, dp=2):

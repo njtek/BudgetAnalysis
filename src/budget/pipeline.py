@@ -81,7 +81,8 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
     if store:  # data saved by the yearly auto-fetch job (parsed JSON incl. detail, speech text)
         for y in {year, *compare_years}:
             persist.pull(store, y, data / "parsed")
-        persist.pull_speech(store, year, data)
+        for y in {year, *compare_years}:  # earlier speeches feed the "what changed" charts
+            persist.pull_speech(store, y, data)
     for y in sorted({year, *compare_years}):
         try:
             by_year[y] = ensure_year(y, year, data, uploads if y == year else None, store)
@@ -109,6 +110,9 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
     speech = speech_text or (commentary.speech_text(sp) if sp else None) or bundled_speech(year, data)
     if not speech:
         notes.append(f"Budget Speech for FY{year} not loaded: personal tax, cheaper/costlier, market proposals and sector read-through are left out. Upload it in Settings.")
+    speeches = {y: t for y in by_year if y < year and (t := bundled_speech(y, data))}
+    if speech:
+        speeches[year] = speech
     bd = None
     if (data / "raw" / str(year)).exists():
         bd = bonds.scan_year(data / "raw" / str(year))
@@ -133,7 +137,7 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
     sect = sectors.signals(speech) if speech else None
     mrows = markets.scan(speech) if speech else []
     dets = {y: detail.load(y, data) for y in sorted(by_year) if y != year}
-    doc = report.build(year, parsed, com, by_year, market, com["warnings"], hl, det, bd, extras, sect, dets, speech, mrows)
+    doc = report.build(year, parsed, com, by_year, market, com["warnings"], hl, det, bd, extras, sect, dets, speech, mrows, speeches)
     if store:  # save detail/bonds/expenditure JSON made this run
         for y in by_year:
             persist.push(store, y, data / "parsed")

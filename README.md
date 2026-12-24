@@ -10,6 +10,7 @@ Analyses the Indian Union Budget and produces a Word report (tables, charts, com
 4. **Pick the Budget year** (2025 = FY26, Budget of 1 Feb 2025) and older years for trends. Optionally enter market levels and Budget-day reactions.
 5. **If the Budget site cannot be reached**, upload the Budget at a Glance and Speech PDFs for that year (Settings).
 6. Click **Generate report**, then download the **Word** and **Excel** files.
+   Brand the Word file: click the logo box on the cover to pick your logo, and type your brand name once over `[Your brand name]`; Word repeats it in every header.
 
 ## Run locally
 `pip install -r requirements.txt && BUDGET_LOCAL=1 streamlit run app.py` (`BUDGET_LOCAL=1` skips login; keys from env or typed in Settings: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `OPENAI_COMPAT_API_KEY` + `_BASE_URL` + `_MODEL`).

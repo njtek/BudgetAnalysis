@@ -1,4 +1,4 @@
-"""Build the Word report: Arial, blue theme."""
+"""Build the Word report: Calibri, blue theme."""
 import io
 import re
 
@@ -9,7 +9,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
-from . import analyst, charts, design
+from . import analyst, brand, charts, design
 from .datapoints import rich
 from . import highlights_page as hp
 from . import series as S
@@ -18,12 +18,12 @@ from .metrics import SECTIONS, auto_summary, fy, label, rows
 
 NAVY, MID = RGBColor(0x1F, 0x38, 0x88), RGBColor(0x24, 0x57, 0xC5)
 TITLES = [
-    ("executive_summary", "Executive summary"), ("fiscal_math", "Fiscal math"),
-    ("borrowing", "Borrowing and bond market"), ("receipts", "Receipts"),
-    ("spending", "Spending"), ("income_tax", "Personal income tax changes"),
-    ("schemes", "Major schemes and announcements"), ("sector_impact", "Sector impact (Nifty)"),
-    ("market_view", "Market view"),
-    ("faq", "Questions readers ask"), ("what_to_watch", "What to watch next"),
+    ("executive_summary", "Executive Summary"), ("fiscal_math", "Fiscal math"),
+    ("borrowing", "Borrowing and Bond Market"), ("receipts", "Receipts"),
+    ("spending", "Spending"), ("income_tax", "Personal Income Tax Changes"),
+    ("schemes", "Major Schemes and Announcements"), ("sector_impact", "Sector impact (Nifty)"),
+    ("market_view", "Market View"),
+    ("faq", "Questions Readers Ask"), ("what_to_watch", "What to Watch Next"),
 ]
 KPIS = {
     "fiscal_math": (["fiscal_deficit", "revenue_deficit", "primary_deficit"], ["Fiscal deficit", "Revenue deficit", "Primary deficit"]),
@@ -34,7 +34,7 @@ KPIS = {
 TABLE_FOR = {"fiscal_math": "fiscal", "borrowing": "borrowing", "receipts": "receipts", "spending": "spending"}
 
 
-def _font(style, size, bold=False, color=None, name="Arial"):
+def _font(style, size, bold=False, color=None, name=design.FONT):
     style.font.name = name
     style.element.rPr.rFonts.set(qn("w:eastAsia"), name)
     style.element.rPr.rFonts.set(qn("w:cs"), name)
@@ -52,7 +52,7 @@ def _shade(cell, hex_):
 
 
 def _num(v):
-    return "n/a" if v is None else f"{v:,.0f}" if v >= 0 else f"({-v:,.0f})"
+    return NC.num(v)
 
 
 def _pct(v):
@@ -107,8 +107,8 @@ def add_table(doc, parsed, year, keys, gdp_rows=False, title=None):
             cur_ = (raw["be_next"] / g["be_next"] * 100) if raw.get("be_next") and g.get("be_next") else None
             prv_ = (raw["re"] / g["re"] * 100) if raw.get("re") and g.get("re") else None
             pb_ = (raw["be"] / g["be"] * 100) if raw.get("be") and g.get("be") else None
-            gv[5] = "" if cur_ is None or pb_ is None else f"{cur_ - pb_:+.2f} pp"
-            gv[6] = "" if cur_ is None or prv_ is None else f"{cur_ - prv_:+.2f} pp"
+            gv[5] = "" if cur_ is None or pb_ is None else f"{NC.signed(cur_ - pb_)} pp"
+            gv[6] = "" if cur_ is None or prv_ is None else f"{NC.signed(cur_ - prv_)} pp"
             for i, v in enumerate(gv):
                 gc[i].text = ""
                 run = gc[i].paragraphs[0].add_run(v); run.font.size = Pt(10); run.italic = True; run.font.color.rgb = RGBColor(0x6B, 0x6B, 0x6B)
@@ -164,7 +164,7 @@ def add_history_table(doc, by_year, keys=HIST_KEYS, last=8, title=None):
         design.exhibit(doc, title)
     kind = {y: next((v[1] for s_ in ser.values() for yy, v in s_.items() if yy == y), "A") for y in yrs}
     t = doc.add_table(rows=1, cols=len(yrs) + 1)
-    t.style = "Table Grid"
+    t.style, t.alignment = "Table Grid", WD_TABLE_ALIGNMENT.CENTER
     gy = NC.gdp_years(yrs)
     gmap = dict(zip(yrs, gy)) if gy else {}
     for i, h in enumerate(["% of GDP" if gy else "Rs lakh crore"] + [fy(y) + ("" if kind[y] == "A" else " " + kind[y]) for y in yrs]):
@@ -264,41 +264,53 @@ def _style_headings(doc):
     pPr.append(pb)
 
 
-def _field(run, instr):
-    for t, txt in (("begin", None), (None, instr), ("end", None)):
-        if t:
-            el = OxmlElement("w:fldChar")
-            el.set(qn("w:fldCharType"), t)
-        else:
+def _field(new_run, instr):
+    """Word field built from separate runs, so its result keeps the surrounding size and colour."""
+    for kind in ("begin", "instr", "separate", "result", "end"):
+        r = new_run("1" if kind == "result" else "")
+        if kind == "instr":
             el = OxmlElement("w:instrText")
             el.set(qn("xml:space"), "preserve")
-            el.text = txt
-        run._r.append(el)
+            el.text = f" {instr} "
+        elif kind != "result":
+            el = OxmlElement("w:fldChar")
+            el.set(qn("w:fldCharType"), kind)
+        else:
+            continue
+        r._r.append(el)
 
 
 def _header_footer(doc, year):
-    grey = RGBColor(0x59, 0x59, 0x59)
-    for sec in doc.sections:
-        sec.header.paragraphs[0].text = ""
-        fp = sec.footer.paragraphs[0]
-        fp.text = ""
-        fp.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        pPr = fp._p.get_or_add_pPr()
+    """Brand name and title in the header (not on the cover, which has its own masthead); page numbers on every page."""
+    title = f"Union Budget FY{(year + 1) % 100:02d}"
+
+    def line(p, edge):
+        p.text, p.alignment = "", WD_ALIGN_PARAGRAPH.LEFT
+        pPr = p._p.get_or_add_pPr()
         tabs = OxmlElement("w:tabs")
-        for pos in ("4680", "9360"):
-            cl = OxmlElement("w:tab"); cl.set(qn("w:val"), "clear"); cl.set(qn("w:pos"), pos); tabs.append(cl)
-        tb = OxmlElement("w:tab"); tb.set(qn("w:val"), "right"); tb.set(qn("w:pos"), "10080")
-        tabs.append(tb); pPr.append(tabs)
-        design.rule(fp, "top", 4, "9DB5E0", 4)
+        for val, pos in (("clear", "4320"), ("clear", "4680"), ("clear", "8640"), ("clear", "9360"), ("right", "10080")):
+            tb = OxmlElement("w:tab"); tb.set(qn("w:val"), val); tb.set(qn("w:pos"), pos); tabs.append(tb)
+        pPr.append(tabs)
+        design.rule(p, edge, 4, "9DB5E0", 4)
+
         def run(text=""):
-            r = fp.add_run(text)
-            r.font.size, r.font.color.rgb = Pt(8), grey
-            design.setfont(r, "Arial")
+            r = p.add_run(text)
+            r.font.size, r.font.color.rgb = Pt(9), design.GREYTXT
+            design.setfont(r, design.FONT)
             return r
-        run(f"India Macro & Fiscal Research · Union Budget FY{(year + 1) % 100:02d}\tPage ")
-        _field(run(), "PAGE")
-        run(" of ")
-        _field(run(), "NUMPAGES")
+        return run
+
+    for sec in doc.sections:
+        sec.different_first_page_header_footer = True
+        run = line(sec.header.paragraphs[0], "bottom")
+        brand.name(run())
+        run(f"\t{title}")
+        for foot in (sec.footer, sec.first_page_footer):
+            run = line(foot.paragraphs[0], "top")
+            run("India Macro & Fiscal Research\tPage ")
+            _field(run, "PAGE")
+            run(" of ")
+            _field(run, "NUMPAGES")
 
 
 def GDP_RATIOS(by_year):
@@ -309,7 +321,7 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
           market: dict | None = None, warnings: list | None = None, highlights: dict | None = None,
           detail: dict | None = None, bonds: dict | None = None, extras: dict | None = None,
           sectors_: list | None = None, details: dict | None = None, speech: str | None = None,
-          market_rows: list | None = None) -> Document:
+          market_rows: list | None = None, speeches: dict | None = None) -> Document:
     from . import analysis as AN
     by_year = by_year or {year: parsed}
     detail = detail or {}
@@ -318,26 +330,27 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
     doc = Document()
     for s in doc.sections:
         s.left_margin = s.right_margin = Inches(0.75)
-        s.top_margin = s.bottom_margin = Inches(0.7)
-    _font(doc.styles["Normal"], 10)
+        s.top_margin, s.bottom_margin = Inches(0.95), Inches(0.8)
+        s.header_distance = s.footer_distance = Inches(0.45)
+    _font(doc.styles["Normal"], design.BODY)
     for name, size in (("Title", 28), ("Heading 1", 18), ("Heading 2", 14)):
         _font(doc.styles[name], size, True, NAVY)
-    _font(doc.styles["List Bullet"], 10)
+    _font(doc.styles["List Bullet"], design.BODY)
     _style_headings(doc)
     design.style_headings(doc)
     _header_footer(doc, year)
     design.cover(doc, year, parsed)
     keep = list(doc.tables)
-    hp.add_page(doc, year, parsed, detail, extras, market)
+    te = parsed["items"].get("total_expenditure", {})
+    growth = te["be_next"] / te["re"] - 1 if te.get("be_next") and te.get("re") else None
+    hp.add_page(doc, year, parsed, detail, extras, market, speeches or ({year: speech} if speech else {}), growth)
     lv = {k: v for k, v in (market or {}).items() if not k.startswith("Expected")}
     if lv:
         doc.add_heading("Market levels at the time of the Budget", 2)
-        t = doc.add_table(rows=0, cols=2); t.style = "Table Grid"
-        for k, v in lv.items():
-            c = t.add_row().cells; c[0].text, c[1].text = str(k), str(v)
+        rd.table(doc, ["Measure", "Level"], [[k, f"{v:,}" if isinstance(v, (int, float)) else v] for k, v in lv.items()])
     secs = commentary.get("sections", {})
     if secs.get("executive_summary"):
-        doc.add_heading("Executive summary", 1)
+        doc.add_heading("Executive Summary", 1)
         add_text(doc, secs["executive_summary"])
     # 1. fiscal math, then financing and bond market, revenue
     rm.fiscal(doc, year, parsed, by_year, detail, secs, extras)
@@ -381,12 +394,9 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
         if key in ("income_tax", "schemes", "market_view", "faq", "what_to_watch") and secs.get(key):
             doc.add_heading(title, 1)
             add_text(doc, secs[key])
-    design.restyle_tables(doc, skip=keep)
-    design.polish(doc, skip=keep)
-    design.normalize(doc)
     srcs = (commentary or {}).get("sources") or []
     if srcs:
-        doc.add_heading("Web sources", 1)
+        doc.add_heading("Web Sources", 1)
         for x in srcs[:12]:
             add_point(doc, f"{x['title']} ({x['url']})", 400)
     gaps = []
@@ -403,7 +413,13 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
     r = d.add_run("Disclaimer: This report is based on the Union Budget documents published at indiabudget.gov.in and is for "
                   "information only. It is not investment advice. Figures are in Rs crore unless stated. Company names are indicative "
                   "Nifty 200 examples drawn from rule-based sector mapping, not recommendations.")
-    r.italic, r.font.size = True, Pt(9)
+    r.italic, r.font.size, r.font.color.rgb = True, Pt(9), design.GREYTXT
+    design.rule(d, "top", 4, "9DB5E0", 6)
+    design.restyle_tables(doc, skip=keep)
+    design.polish(doc)
+    design.contents(doc)
+    design.document_settings(doc, f"Union Budget FY{(year + 1) % 100:02d}: macro and fiscal analysis")
+    design.normalize(doc)
     return doc
 
 
@@ -412,8 +428,8 @@ from . import report_market as rm  # noqa: E402
 from . import report_detail as rd  # noqa: E402  (late import: report_detail imports helpers above)
 
 
-def all_arial(doc, name="Arial"):
-    """Force Arial everywhere (styles, doc defaults, theme fallbacks, runs in body, tables, headers, footers). Sizes untouched."""
+def apply_font(doc, name=design.FONT):
+    """Force one font everywhere (styles, doc defaults, theme fallbacks, runs in body, tables, headers, footers). Sizes untouched."""
     def fix(rpr_parent):
         rpr = rpr_parent.get_or_add_rPr() if hasattr(rpr_parent, "get_or_add_rPr") else None
         if rpr is None:
@@ -449,5 +465,5 @@ def _rpr(r):
 
 
 def to_bytes(doc) -> bytes:
-    all_arial(doc)
+    apply_font(doc)
     b = io.BytesIO(); doc.save(b); return b.getvalue()

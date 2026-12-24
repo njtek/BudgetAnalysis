@@ -1,10 +1,12 @@
 """Chart specs (native, editable Word charts). Each function returns an nchart.Chart; report code inserts it."""
 from .metrics import fy, label, trend
 from .nchart import Chart
+from .norm import short
 
 NAVY, MID, LIGHT, PALE = "1F3888", "2457C5", "9DC3E6", "DDEBF7"
 ORANGE, PEACH = "C55A11", "F4B183"
 GREEN, RED, AMBER, GREY = NAVY, ORANGE, MID, "A6A6A6"  # positive / negative / in-between / n.a. in the two-colour scheme
+LINES = [NAVY, ORANGE, "5B9BD5", "7F7F7F", PEACH, MID]  # far-apart hues, so thin lines stay easy to tell apart
 SHADES = [NAVY, MID, LIGHT, ORANGE, PEACH, "7F9FBF", "5B9BD5"]
 CMP = ["BDD7EE", LIGHT, MID, ORANGE]
 
@@ -64,8 +66,8 @@ def long_series(by_year: dict, keys: list, title: str, ratio_pairs=None) -> Char
     ys = sorted({y for _, s, _ in sers for y in s})[-14:]
     out = []
     for i, (n, s, m) in enumerate(sers):
-        out.append((n.replace(" (% of GDP)", ""), [s[y][0] * m if y in s else None for y in ys], SHADES[i % len(SHADES)]))
-    return Chart("line", [fy(y) for y in ys], out, title, "0.0", axis_title="% of GDP" if has_gdp else "Rs lakh crore")
+        out.append((n.replace(" (% of GDP)", ""), [s[y][0] * m if y in s else None for y in ys], LINES[i % len(LINES)]))
+    return Chart("line", [fy(y) for y in ys], out, title, "0.0", axis_title="%" if not keys else "% of GDP" if has_gdp else "Rs lakh crore")
 
 
 def stacked(cols: list, series: dict, title: str, ylabel="Rs lakh crore", gdp: list | None = None) -> Chart | None:
@@ -83,7 +85,7 @@ def hbar(items: list, title: str, xlabel="Rs lakh crore", n=12) -> Chart | None:
     items = [(l, v) for l, v in items if v][:n]
     if not items:
         return None
-    return Chart("barh", [l[:48] for l, _ in items], [(xlabel, [v / 1e5 for _, v in items], MID)], title, "0.00",
+    return Chart("barh", [short(l, 48) for l, _ in items], [(xlabel, [v / 1e5 for _, v in items], MID)], title, "0.00",
                  pcolors=[ORANGE if i == 0 else MID for i in range(len(items))])
 
 
@@ -93,8 +95,8 @@ def lines(years: list, series: dict, title: str, kinds: list | None = None, ylab
         return None
     cats = [fy(y) + (f" {k}" if k in ("RE", "BE") else "") for y, k in zip(years, kinds or [""] * len(years))]
     if gdp:
-        return Chart("line", cats, [(k, v, SHADES[i % len(SHADES)]) for i, (k, v) in enumerate(_norm(series, gdp).items())], title, "0.0", axis_title="% of GDP")
-    return Chart("line", cats, [(k, [x / 1e5 for x in v], SHADES[i % len(SHADES)]) for i, (k, v) in enumerate(series.items())], title, "0.0", axis_title=ylabel)
+        return Chart("line", cats, [(k, v, LINES[i % len(LINES)]) for i, (k, v) in enumerate(_norm(series, gdp).items())], title, "0.0", axis_title="% of GDP")
+    return Chart("line", cats, [(k, [x / 1e5 for x in v], LINES[i % len(LINES)]) for i, (k, v) in enumerate(series.items())], title, "0.0", axis_title=ylabel)
 
 
 def stacked_pct(cols: list, series: dict, title: str) -> Chart | None:
@@ -108,7 +110,7 @@ def pct_lines(cols: list, series: dict, title: str, last_be=True, ylabel="% of G
     series = {k: v for k, v in series.items() if v and any(x is not None for x in v)}
     if not series:
         return None
-    return Chart("line", cols, [(k, v, SHADES[i % len(SHADES)]) for i, (k, v) in enumerate(series.items())], title, "0.0", axis_title=ylabel)
+    return Chart("line", cols, [(k, v, LINES[i % len(LINES)]) for i, (k, v) in enumerate(series.items())], title, "0.0", axis_title=ylabel)
 
 
 def grouped(cols: list, series: dict, title: str, ylabel="Rs lakh crore", line: dict | None = None, scale=1e5, fmt="0.0", gdp: list | None = None) -> Chart | None:

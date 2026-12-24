@@ -15,6 +15,8 @@ SKIP = re.compile(r"^(Hon|Speaker|Sir|Madam)", re.I)
 
 def split_paras(text: str) -> list[tuple[int, str]]:
     """Numbered speech paragraphs; keep only the main chain 1,2,3.. (drops annexure/table numbers)."""
+    text = re.sub(r"\(cid:\d+\)", " ", re.sub(r"(?m)^[ \t]*\d{1,3}[ \t]*$\n?", "", text))  # font codes and page-number lines
+    text = re.sub(r"`\s*(?=\d)", "Rs ", text).replace("`", "")  # the PDF's rupee sign reads as a backtick
     idx = list(PARA.finditer(text))
     out, last = [], 0
     for i, m in enumerate(idx):

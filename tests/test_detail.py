@@ -56,8 +56,8 @@ def test_report_with_detail(tmp_path):
     doc = report.build(2026, PARSED, {"sections": {}}, {2025: PARSED, 2026: PARSED}, None, None, None, detail, bonds)
     d = Document(io.BytesIO(report.to_bytes(doc)))
     heads = [p.text for p in d.paragraphs if p.style.name == "Heading 2"]
-    for h in ("Allocations by Ministry",
-              "Largest Centrally Sponsored Schemes", "Subsidies", "Special bonds and securities"):
+    for h in ("Allocations by ministry",
+              "Largest centrally sponsored schemes", "Subsidies", "Special bonds and securities"):
         assert h in heads, h
 
 

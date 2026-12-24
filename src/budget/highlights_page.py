@@ -109,7 +109,7 @@ def summary_table(doc, year, parsed):
     t = doc.add_table(rows=1, cols=8)
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     _borders(t)
-    _cell(t.rows[0].cells[0], "", align="left")
+    _cell(t.rows[0].cells[0], "Rs crore", bold=True, align="left")
     for i, h in enumerate(heads, 1):
         _cell(t.rows[0].cells[i], h, bold=True, align="center", size=10)
     for c in t.rows[0].cells:
@@ -151,7 +151,7 @@ def summary_table(doc, year, parsed):
         el.set(qn("w:w"), "40"); el.set(qn("w:type"), "dxa"); cm.append(el)
     t._tbl.tblPr.append(cm)
     t.autofit = False
-    widths = [Pt(112)] + [Pt(56)] * 7
+    widths = [Pt(126)] + [Pt(54)] * 7
     lay = OxmlElement("w:tblLayout")
     lay.set(qn("w:type"), "fixed")
     t._tbl.tblPr.append(lay)
@@ -192,7 +192,7 @@ def bullets(year, parsed, detail, extras=None, market=None) -> list[list[tuple[s
         cur = fd["be_next"] / g["be_next"] if g.get("be_next") else None
         prv = fd["re"] / g["re"] if g.get("re") and fd.get("re") else None
         seg = [(f"Fiscal deficit for {C} projected at {cur * 100:.1f}% of GDP" if cur else f"Fiscal deficit for {C} projected at Rs {A.lakh(fd['be_next'])} lakh cr", "key"),
-               (f" or Rs {A.lakh(fd['be_next'])} lakh cr" + (f", vs {prv * 100:.1f}% in RE-{P}." if prv else "."), "")]
+               ((f" or Rs {A.lakh(fd['be_next'])} lakh cr" if cur else "") + (f", vs {prv * 100:.1f}% in RE-{P}." if prv else "."), "")]
         if cur is not None and prv is not None:
             if cur < prv - 0.0005:
                 seg.append((" Positive for bond yields.", "take"))
@@ -256,8 +256,8 @@ def bullets(year, parsed, detail, extras=None, market=None) -> list[list[tuple[s
     return out[:10]
 
 
-def add_page(doc, year, parsed, detail, extras=None, market=None):
-    doc.add_heading("Highlights", 1)
+def add_page(doc, year, parsed, detail, extras=None, market=None, speeches=None, total_growth=None):
+    doc.add_heading("Highlights", 1).paragraph_format.page_break_before = True
     for segs in bullets(year, parsed, detail, extras, market):
         p = doc.add_paragraph(style="List Bullet")
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
@@ -267,4 +267,6 @@ def add_page(doc, year, parsed, detail, extras=None, market=None):
                 p.add_run(text)
             else:
                 rich(p, text)
+    from . import speech_insights
+    speech_insights.section(doc, year, speeches, detail.get("ministries"), total_growth)
     summary_table(doc, year, parsed)
