@@ -1,12 +1,16 @@
 name: fetch-budget
-# Daily 1-7 Feb (budget day 1 Feb; docs trickle out). Manual run: Actions > fetch-budget > Run workflow.
+# Budget is presented 11:00 IST on 1 Feb and PDFs follow the speech, so 1 Feb runs at 13:00, 15:00, 17:00 and 20:00 IST;
+# 2-7 Feb once a day at 10:00 IST for late documents. Until the site switches, last year's PDFs are rejected and nothing is saved.
+# Manual run: Actions > fetch-budget > Run workflow.
 on:
   schedule:
-    - cron: "30 4 1-7 2 *"
+    - cron: "30 7,9,11,14 1 2 *"
+    - cron: "30 4 2-7 2 *"
   workflow_dispatch:
     inputs:
       year: {description: "FY start year, or range like 2014-2025 (blank = latest budget)", required: false}
       probe: {description: "Only test site access", type: boolean, default: false}
+      rehearse: {description: "Fetch and parse, but save nothing", type: boolean, default: false}
 permissions:
   contents: write
 jobs:
@@ -20,6 +24,7 @@ jobs:
       - run: pip install -r requirements.txt playwright && playwright install --with-deps chromium
       - name: Fetch + parse
         id: f
+        shell: bash  # pipefail: a failed fetch must fail the job, not vanish behind tee
         env: {PYTHONPATH: src}
         run: |
           python -m budget.autofetch ${{ inputs.year }} ${{ inputs.probe && '--probe' || '' }} | tee out.txt
@@ -27,17 +32,18 @@ jobs:
         if: always()
         with: {name: raw-pdfs, path: data/raw, if-no-files-found: ignore, retention-days: 1}
       - name: Save parsed data to parsed-data branch
-        if: ${{ !inputs.probe }}
+        if: ${{ !inputs.probe && !inputs.rehearse }}
         run: |
           mkdir /tmp/new /tmp/speech && cp data/parsed/*.json /tmp/new/ 2>/dev/null || true; cp data/speech/*.txt /tmp/speech/ 2>/dev/null || true
+          cp -r src /tmp/src  # the data branch carries old code
           git config user.name "budget-bot"; git config user.email "bot@users.noreply.github.com"
           git fetch origin parsed-data || git branch parsed-data origin/main
           git checkout -f parsed-data 2>/dev/null || git checkout -B parsed-data origin/main
           mkdir -p data/parsed
-          # only the fetched year's files overwrite (newest budget wins)
           Y=$(python3 -c "import json;print(json.loads(open('out.txt').read().splitlines()[-1])['year'])")
-          for y in $(python3 -c "import json;print(*json.loads(open('out.txt').read().splitlines()[-1])['years'])"); do
-            cp /tmp/new/${y}.json /tmp/new/${y}_detail.json data/parsed/ 2>/dev/null || true
+          YS=$(python3 -c "import json;print(*json.loads(open('out.txt').read().splitlines()[-1])['years'])")
+          PYTHONPATH=/tmp/src python -m budget.persist /tmp/new data/parsed $YS  # fetched years win; tables never get erased
+          for y in $YS; do
             mkdir -p data/speech; cp /tmp/speech/${y}.txt data/speech/ 2>/dev/null || true
           done
           git add data/parsed data/speech

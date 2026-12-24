@@ -12,19 +12,14 @@ from pathlib import Path
 
 import requests
 
-from . import detail, fetch, parse
+from . import detail, docyear, fetch, parse, quality
+from .fetch import budget_year
 
 ROOT = Path(__file__).resolve().parents[2]
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/124.0.0.0 Safari/537.36")
 HEADERS = {"User-Agent": UA, "Accept": "application/pdf,text/html,*/*;q=0.8",
            "Accept-Language": "en-IN,en;q=0.9", "Referer": "https://www.indiabudget.gov.in/"}
-
-
-def budget_year(today: date | None = None) -> int:
-    """FY start year of the latest budget: from 1 Feb it is this year, else last year."""
-    t = today or date.today()
-    return t.year if t.month >= 2 else t.year - 1
 
 
 def _ok(b: bytes, url: str) -> bool:
@@ -106,30 +101,58 @@ def run(year: int, probe=False, data: Path | None = None) -> dict:
     data = data or ROOT / "data"
     raw = data / "raw" / str(year)
     raw.mkdir(parents=True, exist_ok=True)
-    got, missed = {}, []
-    for key, url in fetch.urls(year, budget_year(), cfg).items():
+    got, missed, wrong = {}, [], {}
+    for key, urls in fetch.candidates(year, budget_year(), cfg).items():
         dest = raw / f"{key}.pdf"
-        print(f"{key}: {url}")
-        res = get(url)
-        if not res:
+        for url in urls:
+            print(f"{key}: {url}")
+            res = get(url)
+            if not res:
+                continue
+            dest.write_bytes(res[0])
+            why = None if probe else docyear.mismatch(dest, key, year)
+            if why:  # e.g. site still shows last year's Budget
+                print(f"  rejected: {why}")
+                wrong[key] = why
+                dest.unlink()
+                continue
+            got[key] = res[1]
+            wrong.pop(key, None)
+            break
+        else:
             missed.append(key)
-            continue
-        dest.write_bytes(res[0])
-        got[key] = res[1]
-        if probe:
-            break  # one success is enough to prove access
-    report = {"year": year, "got": got, "missed": missed}
+        if probe and got or key == "bag" and not probe and "bag" not in got:
+            break  # probe: one success proves access. No Budget at a Glance: nothing else is worth fetching
+    report = {"year": year, "got": got, "missed": missed, "wrong_year": wrong}
     if probe or "bag" not in got:
         return report
-    if year == budget_year() or not (data / "parsed" / f"{year}.json").exists():
-        parse.parse_year(year, data / "raw", data / "parsed")  # older years: keep existing parsed data
-    detail.load(year, data)
+    out = data / "parsed" / f"{year}.json"
+    if year >= budget_year() or not out.exists():  # older years: keep existing parsed data
+        parse.parse_year(year, data / "raw", data / "parsed")
+        new, before = json.loads(out.read_text()), data / "parsed" / f"{year - 1}.json"
+        prev = json.loads(before.read_text()) if before.exists() else None
+        if prev and docyear.same_figures(new, prev):
+            out.unlink()
+            del got["bag"]
+            wrong["bag"] = f"same figures as Budget {year - 1}"
+            return report
+        report["check"] = quality.continuity(new, prev) + [f"not found: {k}" for k in new["missing"]]
+    det = detail.load(year, data)
+    report["check"] = report.get("check", []) + det.get("errors", [])
     if "speech" in got:
         from . import commentary
         sp = data / "speech" / f"{year}.txt"
         sp.parent.mkdir(parents=True, exist_ok=True)
         sp.write_text(commentary.speech_text(raw / "speech.pdf"))
     return report
+
+
+def exit_code(reps: list[dict], day: date) -> int:
+    """0 = saved, or simply not published yet (up to 3 Feb). 1 = needs a person (GitHub emails the owner)."""
+    if any("bag" in r["got"] for r in reps):
+        return 0
+    waiting = all("bag" in r.get("wrong_year", {}) for r in reps)
+    return 0 if waiting and day <= date(max(r["year"] for r in reps), 2, 3) else 1
 
 
 if __name__ == "__main__":
@@ -143,4 +166,4 @@ if __name__ == "__main__":
     for r in reps:
         print(json.dumps(r))
     print(json.dumps({"year": max(ys), "years": ys}))
-    sys.exit(0 if any("bag" in r["got"] for r in reps) else 1)
+    sys.exit(exit_code(reps, fetch.today()))

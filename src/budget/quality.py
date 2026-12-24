@@ -23,3 +23,16 @@ def clean(parsed: dict) -> tuple[dict, list]:
                     out["items"].get(d, {}).pop(c, None)
                 notes.append(f"{parsed.get('year')}:{c}: {'+'.join(parts)} != {total}; dropped")
     return out, notes
+
+
+def continuity(parsed: dict, prev: dict | None) -> list:
+    """Each Budget reprints last year's Budget Estimates. A mismatch means the PDF's columns were misread."""
+    if not prev:
+        return []
+    bad = []
+    for k in ("total_expenditure", "fiscal_deficit", "revenue_receipts"):
+        a, b = parsed["items"].get(k, {}).get("be"), prev["items"].get(k, {}).get("be_next")
+        if a and b and abs(a - b) > 0.005 * abs(b):
+            bad.append(k)
+    y = parsed.get("year")
+    return [f"{y}: last year's Budget Estimate differs from Budget {y - 1} ({', '.join(bad)}); table columns may be misread"] if bad else []
