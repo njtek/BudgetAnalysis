@@ -53,6 +53,11 @@ def _p(x, d=1):
     return "n/a" if x is None else f"{signed(x * 100, d)}%"
 
 
+def _cut(name, n=45):
+    """A scheme name without its bracketed part, cut to n characters."""
+    return re.sub(r"\s*(?:\.\.\.|…)$", "", short(re.sub(r"\s*[(/].*", "", name), n))
+
+
 def _verb(x, up="rises", down="falls"):
     return up if x >= 0 else down
 
@@ -350,7 +355,7 @@ class Deck:
         ng, tx = self.rev["ngdp"], [x for x in rows if x["key"] in AN.KEYS]
         st = [lcf(x["label"]) for x in tx if x["view"].startswith("Stretch")]
         s = self.slide("Tax realism", f"Targets for {join_and(st)} look demanding, even with new measures" if st and self.speech else f"Targets for {join_and(st)} look demanding against the record" if st else "Tax targets sit close to trend and nominal GDP growth",
-                       SRC + f" Buoyancy = growth / nominal GDP growth ({ng * 100:.1f}%). Track record = actual as % of BE, median of up to five years.", notes="receipts")
+                       SRC + f" Buoyancy = growth / nominal GDP growth ({ng * 100:.1f}%). Record = actual as % of BE, median of up to five years.", notes="receipts")
         order = {"Stretch": 0, "Realistic": 1, "Conservative": 2}
         rows.sort(key=lambda x: (order.get(x["view"].split(",")[0], 3), -x["g_be"]))
         cell = lambda x: f"{x['vals'][2] / x['vals'][1] * 100:.0f}%" if x["vals"][1] and x["vals"][2] else "n/a"
@@ -361,13 +366,13 @@ class Deck:
             for a, b in trim:
                 t_ = t_.replace(a, b)
             return K.fit(t_, 4.8, 0.42, (11,))[0]
-        t = K.table(s, K.M, K.TOP, [1.75, 0.78, 0.8, 0.85, 0.95, 0.85, 1.4, 4.953], ["Head (Rs lakh crore)", self.BE, "Growth", "Buoyancy", f"{self.P} RE/BE", "Track record", "Our view", "Why"],
+        t = K.table(s, K.M, K.TOP, [1.65, 0.78, 0.8, 0.85, 1.0, 0.7, 1.75, 4.803], ["Head (Rs lakh crore)", self.BE, "Growth", "Buoyancy", f"{self.P} RE/BE", "Record", "Our view", "Why"],
                     [[x["label"].split(" / ")[0], f"{x['vals'][3] / 1e5:,.2f}", _p(x["g_be"]), "n/a" if x["bu"] is None or x["key"] not in AN.KEYS else f"{x['bu']:.1f}x", cell(x), f"{x['hit'] * 100:.0f}%" if x["hit"] else "n/a", x["view"], why(x)] for x in rows],
                     "Tax assessment", size=11, left=(0, 7), signal=6, height=3.3)
         y = K.TOP + t.height / 914400 + 0.14
         out, (gap, names), gd, fd = [], self.shortfall(), self.gdp.get("be_next"), self.val("fiscal_deficit")
         if gap and gd and fd:
-            out.append(("triangle-alert", "If the record repeats", f"If {join_and(names)} grow only at their recent median pace, receipts fall short by about Rs {inr(round(gap, -2))} crore. Without spending cuts the deficit would be {(fd + gap) / gd * 100:.1f}% of GDP."))
+            out.append(("triangle-alert", "If the record repeats", f"At their recent median pace, {join_and(names)} would fall short by about Rs {inr(round(gap, -2))} crore. The deficit would then be {(fd + gap) / gd * 100:.1f}% of GDP."))
         weak = [x for x in tx if x["vals"][1] and x["vals"][2] / x["vals"][1] < 0.97]
         if weak:
             w = min(weak, key=lambda x: x["vals"][2] / x["vals"][1])
@@ -511,13 +516,13 @@ class Deck:
             out.append(("refresh-cw", "Catch-up, not expansion", f"{name} used {m['re'] / m['be'] * 100:.0f}% of its {self.P} budget. This year's figure is {'back near' if m['be_next'] < m['be'] * 1.1 else 'above'} the earlier plan of Rs {inr(m['be'])} crore."))
         fresh, total = self.first_time()
         if fresh:
-            out.append(("rocket", "New or renamed lines", f"Schemes with no money in the last two years receive Rs {inr(total)} crore. {short(cut(fresh[0]['name']), 60)} takes {fresh[0]['be_next'] / total * 100:.0f}% of it."))
+            out.append(("rocket", "New or renamed lines", f"Schemes with no money in the last two years receive Rs {inr(total)} crore. {_cut(fresh[0]['name'], 60)} takes {fresh[0]['be_next'] / total * 100:.0f}% of it."))
         slow = [(n, x) for n, x in pool.items() if x.get("be") and x["be"] >= 5000 and x["re"] < x["be"] * 0.5]
         if slow:
             slow.sort(key=lambda t: t[1]["re"] / t[1]["be"])
-            out.append(("clock", f"Weak spending in {self.P}", f"{join_and(short(cut(n), 45) for n, _ in slow[:2])} spent less than half of what was budgeted."))
+            out.append(("clock", f"Weak spending in {self.P}", f"{join_and(_cut(n) for n, _ in slow[:2])} spent less than half of what was budgeted."))
         if dns:
-            out.append(("trending-down", "Where money is withdrawn", f"The {len(dns)} largest cuts release Rs {inr(sum(b['re'] - b['be_next'] for _, b in dns))} crore, led by {short(cut(dns[0][0]), 45)}."))
+            out.append(("trending-down", "Where money is withdrawn", f"The {len(dns)} largest cuts release Rs {inr(sum(b['re'] - b['be_next'] for _, b in dns))} crore, led by {_cut(dns[0][0])}."))
         K.cards(s, K.M, K.TOP + 3.16, K.CW, 1.34, out, 4)
         K.strip(s, "Much of the change is a reset after weak spending or a move from an old scheme to a new one. Compare with last year's budget as well as the revised estimate before calling it a new priority.")
 
@@ -601,7 +606,7 @@ class Deck:
         out = [("clock", "Certainty for investors", f"{len(far)} tax or duty measures have a stated life of five years or more, the longest until {far[0]['till'] or self.y + far[0]['years']}. Fixing rules this far ahead is a welcome step.") if far else None,
                (self.pic(long_), "Longest commitment", long_) if long_ else None,
                ("users", "Who has to deliver", f"About {d['shared'] / d['plans'] * 100:.0f}% of {d['plans']} spending and policy proposals name States, bidders or private partners. Results there hinge on their response.") if d["plans"] >= 10 else None,
-               ("rocket", "New scheme money", f"Rs {inr(total)} crore goes to lines with no money in the last two years. {short(re.sub(r'\s*[(/].*', '', fresh[0]['name']), 60)} alone takes {fresh[0]['be_next'] / total * 100:.0f}%.") if fresh and not (long_ and d["panels"]) else None,
+               ("rocket", "New scheme money", f"Rs {inr(total)} crore goes to lines with no money in the last two years. {_cut(fresh[0]['name'], 60)} alone takes {fresh[0]['be_next'] / total * 100:.0f}%.") if fresh and not (long_ and d["panels"]) else None,
                ("gavel", "Still to be decided", f"{join_and(d['panels'][:2])} will report later, so those reforms are intentions for now.") if d["panels"] else None]
         K.cards(s, K.M, K.TOP + 3.0, K.CW, 1.5, out, 4)
         K.strip(s, "Announcements move sentiment on the day. Earnings follow the money, and first-year money for new schemes has tended to be spent late." if used is not None and used < 0.6 else "Follow the scheme lines through the year: the revised estimates show which announcements turn into spending.")

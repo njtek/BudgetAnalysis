@@ -22,7 +22,7 @@ See [DEPLOY.md](DEPLOY.md) (Streamlit Cloud, Secrets, Google login, allowlist). 
 Receipt Budget (`allrec.pdf`), its Annexure 14 (`annex14.pdf`) and the Expenditure Profile can be fetched or uploaded in Settings. They add cess/surcharge, GST compensation cess, State-wise devolution, debt maturity, arrears and tax-expenditure sections. Parsers: `receipts_extra.py`; report: `report_extra.py`. Each budget revises the prior two years, so newer documents override stored figures.
 
 ## PowerPoint deck
-About 20 slides in the report's colours, one message each, with editable charts (`slides.py`, `pptx_kit.py`). A slide is left out when its data is missing.
+Up to 23 dense slides in the report's colours: charts and tables, icon cards with the analysis, and a one-line reading at the foot (`slides.py`, `pptx_kit.py`; icons from Lucide, ISC licence). Charts are editable. A slide is left out when its data is missing.
 To brand it, open **View > Slide Master** and change `[Your brand name]` in the footer once; on the cover, type your name and click the box at top right to add a logo. AI commentary goes in the speaker notes.
 
 ## Excel workbook

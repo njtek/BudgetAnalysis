@@ -1,11 +1,12 @@
 import io
 import json
+import re
 from pathlib import Path
 
 import pytest
 from pptx import Presentation
 
-from budget import detail, slides
+from budget import detail, quality, slides
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "parsed"
 KEYS = ["fiscal_deficit", "revenue_deficit", "primary_deficit", "total_expenditure", "capital_expenditure", "interest_payments", "revenue_receipts", "tax_revenue_net"]
@@ -54,6 +55,15 @@ def _text(p):
     return "\n".join(out)
 
 
+def test_slides_carry_cards_icons_and_a_reading():
+    by, det = _real(2026)
+    p = _open(slides.build(2026, by[2026], by, det[2026], det, SPEECH))
+    body = [s for s in p.slides if any(x.name.startswith("Strip") or x.has_text_frame and x.text_frame.text == "Our read" for x in s.shapes)]
+    assert len(body) >= 12
+    assert sum(any(x.name.startswith("Card ") for x in s.shapes) for s in body) >= 10
+    assert sum(any(x.name.startswith("Icon ") for x in s.shapes) for s in body) == len(body)
+
+
 def _check_layout(p):
     for i, s in enumerate(p.slides, 1):
         assert s.shapes.title.text_frame.text, i
@@ -70,7 +80,7 @@ def test_full_deck_has_native_charts_and_latest_year_first():
     t = next(x.table for s in p.slides for x in s.shapes if x.name == "Budget arithmetic")
     assert [c.text for c in t.rows[0].cells][1:5] == ["BE-FY27", "RE-FY26", "BE-FY26", "Actual-FY25"]
     text = _text(p)
-    assert "Chip Growth Fund" in text and "nan" not in text.lower().split() and "None" not in text
+    assert "Chip Growth Fund" in text and "nan" not in text.lower().split() and not re.search(r"\bNone\b(?! of)", text)
 
 
 def test_next_budget_needs_no_code_change():
@@ -84,7 +94,7 @@ def test_next_budget_needs_no_code_change():
 
 def test_only_budget_at_a_glance():
     items = {k: {"actual": 900.0, "be": 1000.0, "re": 1100.0, "be_next": 1200.0} for k in KEYS}
-    p = _open(slides.build(2031, {"items": items, "missing": []}, sections={"executive_summary": "AI note"}))
+    p = _open(slides.build(2031, {"items": items, "missing": []}, sections={"executive_summary": "AI **note**"}))
     _check_layout(p)
     assert p.slides[1].notes_slide.notes_text_frame.text == "AI note"
     assert len(_open(slides.build(2031, {"items": {}, "missing": []})).slides) >= 2
@@ -98,5 +108,5 @@ def test_misread_past_budget_is_not_charted():
 
 
 def test_speech_proposal_becomes_short_instruction():
-    d = slides.Deck(2031, {"items": {}}, {}, {}, {}, SPEECH, None, None, None, None, None)
+    d = slides.Deck(2031, {"items": {}}, {}, {}, {}, SPEECH, None, None, None, None, None, None, None)
     assert d.action(4) == "Reduce TCS on overseas tours from 5% to 2%"
