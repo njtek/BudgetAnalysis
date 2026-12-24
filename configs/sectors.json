@@ -1,5 +1,5 @@
 {
- "_note": "core = names with the most direct exposure; watch = names on the cost-side or relative-laggard side. Indicative Nifty 200 universe, verify current constituents.",
+ "_note": "core = names with the most direct exposure; watch = names that bear a cost or gain clearly less, with the reason in watch_why (leave both empty when no name fits). Indicative Nifty 200 universe, verify current constituents. watch_why starts with Smaller gain, Less affected or Risk. skip (optional) = wording that rules a paragraph out as evidence, e.g. duty relief on imported machines does not help local makers.",
  "sectors": {
   "Capital goods and engineering": {
    "index": "Nifty Capital Goods",
@@ -9,7 +9,10 @@
     "manufacturing",
     "machinery",
     "electrical equipment",
-    "industrial"
+    "industrial",
+    "capex",
+    "tool rooms",
+    "infrastructure equipment"
    ],
    "core": [
     "Larsen & Toubro",
@@ -20,9 +23,10 @@
     "Hitachi Energy India"
    ],
    "watch": [
-    "Polycab India",
     "Havells India"
-   ]
+   ],
+   "watch_why": "Smaller gain: household demand, not capex orders, drives most sales",
+   "skip": "customs dut|\\bBCD\\b|exempted|non-resident"
   },
   "Infrastructure and construction": {
    "index": "Nifty Infrastructure",
@@ -43,10 +47,8 @@
     "Adani Enterprises",
     "NBCC (India)"
    ],
-   "watch": [
-    "UltraTech Cement",
-    "Ambuja Cements"
-   ]
+   "watch": [],
+   "watch_why": ""
   },
   "Cement and building materials": {
    "index": "Nifty Infrastructure",
@@ -66,9 +68,9 @@
    ],
    "watch": [
     "Asian Paints",
-    "Berger Paints",
-    "Pidilite Industries"
-   ]
+    "Berger Paints"
+   ],
+   "watch_why": "Smaller gain: repainting, not new building, drives most sales"
   },
   "Railways and rail PSUs": {
    "index": "Nifty CPSE / Infra",
@@ -87,9 +89,8 @@
     "Container Corp of India",
     "Siemens"
    ],
-   "watch": [
-    "BHEL"
-   ]
+   "watch": [],
+   "watch_why": ""
   },
   "Defence and aerospace": {
    "index": "Nifty India Defence",
@@ -108,9 +109,8 @@
     "Bharat Forge",
     "Solar Industries"
    ],
-   "watch": [
-    "InterGlobe Aviation"
-   ]
+   "watch": [],
+   "watch_why": ""
   },
   "Public sector banks": {
    "index": "Nifty PSU Bank",
@@ -132,9 +132,8 @@
     "Union Bank of India",
     "Indian Bank"
    ],
-   "watch": [
-    "Bank of India"
-   ]
+   "watch": [],
+   "watch_why": ""
   },
   "Private banks": {
    "index": "Nifty Private Bank",
@@ -159,7 +158,8 @@
    "watch": [
     "AU Small Finance Bank",
     "IDFC First Bank"
-   ]
+   ],
+   "watch_why": "Smaller gain: they pay more for deposits than large banks"
   },
   "NBFCs and housing finance": {
    "index": "Nifty Financial Services",
@@ -183,7 +183,8 @@
    ],
    "watch": [
     "SBI Cards"
-   ]
+   ],
+   "watch_why": "Smaller gain: card lending sits outside MSME and housing credit support"
   },
   "Insurance and pension": {
    "index": "Nifty Financial Services",
@@ -205,7 +206,8 @@
    ],
    "watch": [
     "Star Health"
-   ]
+   ],
+   "watch_why": "Smaller gain: health-only insurer, so pension steps do not reach it"
   },
   "Capital markets and asset managers": {
    "index": "Nifty Capital Markets",
@@ -232,7 +234,8 @@
    ],
    "watch": [
     "Bajaj Finserv"
-   ]
+   ],
+   "watch_why": "Less affected: lending and insurance earn most of its profit"
   },
   "FMCG and staples": {
    "index": "Nifty FMCG",
@@ -258,7 +261,8 @@
    ],
    "watch": [
     "Varun Beverages"
-   ]
+   ],
+   "watch_why": "Smaller gain: weather drives drinks demand more than policy"
   },
   "Tobacco and alcoholic beverages": {
    "index": "Nifty FMCG",
@@ -277,7 +281,8 @@
    ],
    "watch": [
     "Godfrey Phillips"
-   ]
+   ],
+   "watch_why": "Risk: relies on cigarettes, so any tobacco tax rise hits harder"
   },
   "Consumer discretionary and retail": {
    "index": "Nifty India Consumption",
@@ -304,7 +309,8 @@
    ],
    "watch": [
     "Bata India"
-   ]
+   ],
+   "watch_why": "Smaller gain: sells mainly through its own stores in India"
   },
   "Autos and EVs": {
    "index": "Nifty Auto",
@@ -331,7 +337,8 @@
    ],
    "watch": [
     "Ashok Leyland"
-   ]
+   ],
+   "watch_why": "Smaller gain: truck demand follows freight, not consumer or EV support"
   },
   "Auto ancillaries and tyres": {
    "index": "Nifty Auto",
@@ -352,7 +359,8 @@
    ],
    "watch": [
     "Bharat Forge"
-   ]
+   ],
+   "watch_why": "Smaller gain: exports and defence weigh more than local vehicles"
   },
   "IT and digital services": {
    "index": "Nifty IT",
@@ -378,9 +386,8 @@
     "LTIMindtree",
     "Persistent Systems"
    ],
-   "watch": [
-    "Coforge"
-   ]
+   "watch": [],
+   "watch_why": ""
   },
   "Electronics and semiconductors": {
    "index": "Nifty India Manufacturing",
@@ -403,7 +410,8 @@
    ],
    "watch": [
     "Voltas"
-   ]
+   ],
+   "watch_why": "Risk: relies on imported parts, so higher duties on them would add cost"
   },
   "Pharma and biotech": {
    "index": "Nifty Pharma",
@@ -429,7 +437,8 @@
    ],
    "watch": [
     "Mankind Pharma"
-   ]
+   ],
+   "watch_why": "Smaller gain: sells mainly branded drugs in India"
   },
   "Hospitals and healthcare services": {
    "index": "Nifty Healthcare",
@@ -449,7 +458,8 @@
    ],
    "watch": [
     "Dr Lal PathLabs"
-   ]
+   ],
+   "watch_why": "Smaller gain: diagnostics only, so hospital schemes reach it indirectly"
   },
   "Power utilities and grids": {
    "index": "Nifty Energy",
@@ -472,9 +482,8 @@
     "NHPC",
     "Adani Power"
    ],
-   "watch": [
-    "Hitachi Energy India"
-   ]
+   "watch": [],
+   "watch_why": ""
   },
   "Renewables and green energy": {
    "index": "Nifty Energy",
@@ -499,7 +508,8 @@
    ],
    "watch": [
     "Premier Energies"
-   ]
+   ],
+   "watch_why": "Risk: cheaper solar imports would squeeze module margins"
   },
   "Oil and gas": {
    "index": "Nifty Oil & Gas",
@@ -525,7 +535,8 @@
     "BPCL",
     "HPCL",
     "Indian Oil Corp"
-   ]
+   ],
+   "watch_why": "Risk: fuel retailers absorb higher costs when pump prices are held"
   },
   "Metals and mining": {
    "index": "Nifty Metal",
@@ -553,7 +564,8 @@
    ],
    "watch": [
     "APL Apollo Tubes"
-   ]
+   ],
+   "watch_why": "Risk: buys steel, so protection for mills raises its costs"
   },
   "Coal and fertilisers": {
    "index": "Nifty Commodities",
@@ -572,7 +584,8 @@
    ],
    "watch": [
     "UPL"
-   ]
+   ],
+   "watch_why": "Smaller gain: sells crop protection, which is outside the fertiliser subsidy"
   },
   "Chemicals and agrochemicals": {
    "index": "Nifty Chemicals",
@@ -594,7 +607,8 @@
    ],
    "watch": [
     "Asian Paints"
-   ]
+   ],
+   "watch_why": "Risk: buys chemicals, so protection for producers raises its costs"
   },
   "Textiles and exporters": {
    "index": "Nifty India Manufacturing",
@@ -618,7 +632,8 @@
    ],
    "watch": [
     "Raymond"
-   ]
+   ],
+   "watch_why": "Smaller gain: branded sales in India outweigh exports"
   },
   "Real estate and housing": {
    "index": "Nifty Realty",
@@ -641,9 +656,8 @@
     "Phoenix Mills",
     "Lodha Developers"
    ],
-   "watch": [
-    "Brigade Enterprises"
-   ]
+   "watch": [],
+   "watch_why": ""
   },
   "Agriculture and rural": {
    "index": "Nifty Rural / Agri proxies",
@@ -670,7 +684,8 @@
    ],
    "watch": [
     "Kaveri Seed"
-   ]
+   ],
+   "watch_why": "Smaller gain: cotton seed prices are capped by the Government"
   },
   "Telecom and digital infra": {
    "index": "Nifty Services",
@@ -691,7 +706,8 @@
    ],
    "watch": [
     "Reliance Industries"
-   ]
+   ],
+   "watch_why": "Smaller gain: telecom is one part of a large group"
   },
   "Aviation, ports and logistics": {
    "index": "Nifty Transport & Logistics",
@@ -719,7 +735,8 @@
    ],
    "watch": [
     "Blue Dart"
-   ]
+   ],
+   "watch_why": "Risk: air express may lose volume to cheaper rail and water freight"
   },
   "Hotels, travel and leisure": {
    "index": "Nifty India Tourism",
@@ -737,15 +754,15 @@
    ],
    "core": [
     "Indian Hotels",
+    "Thomas Cook India",
     "InterGlobe Aviation",
     "Lemon Tree Hotels",
     "EIH",
     "Chalet Hotels",
     "IRCTC"
    ],
-   "watch": [
-    "Thomas Cook India"
-   ]
+   "watch": [],
+   "watch_why": ""
   },
   "Media and entertainment": {
    "index": "Nifty Media",
@@ -765,7 +782,8 @@
    ],
    "watch": [
     "Nazara Technologies"
-   ]
+   ],
+   "watch_why": "Smaller gain: online gaming rules and tax matter more to it"
   },
   "PSU divestment and holding names": {
    "index": "Nifty CPSE",
@@ -787,7 +805,8 @@
    ],
    "watch": [
     "Life Insurance Corp of India"
-   ]
+   ],
+   "watch_why": "Risk: further stake sales would add to the supply of its shares"
   }
  }
 }

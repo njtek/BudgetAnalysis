@@ -124,6 +124,11 @@ def tbl(doc, heads, rows, widths=None, size=10, sig_cols=(), left_cols=(0,), bol
                     r2 = p.add_run(" " + rest)
                     r2.font.size = Pt(size)
                 p.alignment = WD_ALIGN_PARAGRAPH.LEFT if rest else WD_ALIGN_PARAGRAPH.CENTER
+            elif isinstance(v, tuple):  # (names, the reason that covers them all)
+                p.add_run(v[0]).font.size = Pt(size)
+                q = cells[i].add_paragraph()
+                q.paragraph_format.space_after, q.alignment = Pt(0), p.alignment
+                rich(q, v[1], size=size, italic=True)
             elif i in left_cols and (i > 0 or "\n" in str(v)):
                 lines = str(v).split("\n")
                 if len(lines) > 1:  # first line = label, rest = description
@@ -554,9 +559,9 @@ def announcements(doc, year, rows, label=None, score=0, speech=True, live=None):
 
 def sector_table(doc, sect, live=None):
     from . import live_market as LM
-    doc.add_heading("Sector impact", 2)
+    doc.add_heading("Sector Impact Analysis", 2)
     if not sect:
-        para(doc, "Sector read-through is not covered in this edition because the Budget Speech was not loaded.")
+        para(doc, "Sector impact is not covered in this edition because the Budget Speech was not loaded.")
         return
     ordered = sorted(sect, key=lambda s: (-abs(s["net"]), -s["mentions"]))
     ups = [s["sector"] for s in ordered if s["signal"] == "Positive"][:3]
@@ -578,18 +583,17 @@ def sector_table(doc, sect, live=None):
             continue
         core, watch = ", ".join(s["core"][:5]), ", ".join(s["watch"][:3])
         ev = analyst.third_person(s["top"][0]["text"], 260) if s["top"] else ""
+        main, side = (core, s["why"]), (watch, s["watch_why"]) if watch else "None identified"
         if s["signal"] == "Negative":
-            ben, hurt = watch or "-", core
-        elif s["signal"] == "Positive":
-            ben, hurt = core, watch or "-"
+            ben, hurt = side if s["watch_why"].startswith("Less affected") else "None identified", main
         else:
-            ben, hurt = ", ".join(s["core"][:3]), watch or ", ".join(s["core"][3:5])
+            ben, hurt = main, side
         m = LM.move(live, s["index"])
         out.append([f"{s['sector']}\n{ev}", s["signal"]] + ([] if bench is None else ["n/a" if m is None else f"{NC.signed(m, 1)}%"]) + [ben, hurt])
     k = 0 if bench is None else 1
-    tbl(doc, ["Sector and Budget evidence", "Impact"] + ["Index move on the day"] * k + ["Positive impact", "Negative impact"], out, widths=[190, 52] + [50] * k + [112, 100], sig_cols=(1,), left_cols=(0, 2 + k, 3 + k),
-        title="Sector impact of the Budget",
-        src="Source: Union Budget Speech; staff analysis. Impact weighs supportive wording (outlay, incentive, duty cut) against adverse wording (levy, duty rise) in the Speech paragraphs that name a sector. Companies are indicative Nifty 200 names."
+    tbl(doc, ["Sector and announcement", "Impact"] + ["Index move on the day"] * k + ["Positive impact", "Negative impact"], out, widths=[190, 52] + [50] * k + [112, 100], sig_cols=(1,), left_cols=(0, 2 + k, 3 + k),
+        title="Sector Impact Analysis",
+        src="Source: Union Budget Speech; staff analysis. Impact weighs supportive wording (outlay, incentive, duty cut) against adverse wording (levy, duty rise) in the Speech paragraphs that name a sector. Companies are indicative Nifty 200 names; one reason covers all names in a cell. Names under negative impact face a cost or gain less, as the reason states."
             + (f" The index move is the closest NSE sector index; the Nifty 50 moved {bench:+.1f}%." if bench is not None else ""))
     quiet = [s["sector"] for s in sect if s["signal"] == "Neutral" and s["mentions"] < 2]
     if quiet:

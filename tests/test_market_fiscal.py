@@ -161,3 +161,26 @@ def test_headings_are_neutral():
     names = re.findall(r'add_heading\(f?"([^"]+)"', src) + re.findall(r'\btitle=f?"([^"]+)"', src)
     assert len(names) > 40
     assert not [n for n in names if re.search(r"\?|\bquality\b|\blikely\b|^(?:how|what|did|do|does|is|are|will)\b", n, re.I)]
+
+
+def test_sector_table_gives_a_reason_for_each_side():
+    from docx import Document
+    from budget.report_market import sector_table
+    cfg = json.loads((ROOT / "configs/sectors.json").read_text())["sectors"]
+    for name, c in cfg.items():
+        assert bool(c["watch"]) == bool(c["watch_why"]), name
+        assert not c["watch"] or c["watch_why"].startswith(("Smaller gain: ", "Less affected: ", "Risk: ")), name
+    d = Document()
+    sector_table(d, sectors.signals(SPEECH))
+    assert [p.text for p in d.paragraphs if p.style.name == "Heading 2"] == ["Sector Impact Analysis"]
+    rows = d.tables[0].rows[1:]
+    assert rows
+    for r in rows:
+        pos, neg = r.cells[-2], r.cells[-1]
+        assert all(c.text == "None identified" or len(c.paragraphs) == 2 and c.paragraphs[1].text for c in (pos, neg))
+
+
+def test_reason_follows_the_announcement():
+    assert sectors.reason("I propose to raise the STT on Futures to 0.05 percent.", "Negative") == "Costlier trades can cut volumes and fee income"
+    assert sectors.reason("I propose to fully exempt customs duties on 25 critical minerals.", "Positive") == "Lower import duty cuts input costs"
+    assert sectors.reason("A Committee will review the sector.", "Neutral") == "The direct effect is not clear yet"

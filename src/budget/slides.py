@@ -835,7 +835,7 @@ class Deck:
         ups = [lcf(x["sector"]) for x in rows if x["net"] > 0][:2]
         head = f"{ups[0]} draws the most support" + (f", followed by {ups[1]}" if ups[1:] else "") if ups else "Few sectors gain from the proposals"
         live, used = bool(self.live.get("day")), set()
-        s = self.slide("Sector impact", head[:1].upper() + head[1:], "Source: Union Budget Speech; staff analysis" + ("; NSE index closes" if live else "") + ". Score = supportive less adverse Speech paragraphs. Companies are indicative, not recommendations.", notes="sector_impact")
+        s = self.slide("Sector impact analysis", head[:1].upper() + head[1:], "Source: Union Budget Speech; staff analysis" + ("; NSE index closes" if live else "") + ". Score = supportive less adverse Speech paragraphs. Companies are indicative, not recommendations.", notes="sector_impact")
 
         words = {k: v["kw"] for k, v in json.loads(CFG.read_text())["sectors"].items()}
 
