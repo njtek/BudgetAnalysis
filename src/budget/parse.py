@@ -9,6 +9,8 @@ import pdfplumber
 ROOT = Path(__file__).resolve().parents[2]
 NUM = re.compile(r"\(?-?[\d,]+(?:\.\d+)?\)?")
 COLS = ["actual", "be", "re", "be_next"]
+# July 2024 printed a fifth column, provisional actuals, between Revised Estimates and the new Budget Estimates.
+PROVISIONAL = re.compile(r"Actuals\s+Budget\s+Revised\s+Provisional\s+Budget", re.I)
 
 
 def to_num(tok: str):
@@ -56,8 +58,12 @@ def parse_lines(lines, items: dict) -> dict:
     pats = {k: re.compile(p, re.I) for k, p in items.items()}
     out = {}
     recent = []  # previous cleaned lines, nearest last
+    lines = list(lines)
+    provisional = any(PROVISIONAL.search(_clean(x)) for x in lines)
 
     def take(key, nums):
+        if provisional and len(nums) == len(COLS) + 1:
+            nums = nums[:-2] + nums[-1:]  # leave out the provisional actuals
         vals = nums[-len(COLS):]
         out[key] = dict(zip(COLS[-len(vals):], vals))
 

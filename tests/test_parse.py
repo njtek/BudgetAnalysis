@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from budget.fetch import fetch_year, fy_label, candidates
+from budget import parse, quality
 from budget.parse import parse_lines, to_num
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -148,3 +149,15 @@ def test_ensure_year_uses_bundled_and_errors_cleanly(tmp_path, monkeypatch):
     assert pipeline.ensure_year(2018, 2025, tmp_path)["items"]  # bundled JSON, no download
     with pytest.raises(RuntimeError, match="Upload"):
         pipeline.ensure_year(1990, 2025, tmp_path)
+
+
+def test_provisional_actuals_column_is_left_out():
+    """July 2024 had five columns: Actuals, BE, RE, Provisional Actuals, BE."""
+    lines = ["Actuals Budget Revised Provisional Budget", "9. Total Expenditure (10+13) 4193157 4503097 4490486 4442542 4820512"]
+    got = parse_lines(lines, {"total_expenditure": "^total expenditure"})
+    assert got["total_expenditure"] == {"actual": 4193157.0, "be": 4503097.0, "re": 4490486.0, "be_next": 4820512.0}
+
+
+def test_stored_budgets_reprint_the_previous_estimate():
+    stored = {y: json.loads((parse.ROOT / "data" / "parsed" / f"{y}.json").read_text()) for y in range(2014, 2027)}
+    assert [n for y in range(2015, 2027) for n in quality.continuity(stored[y], stored[y - 1])] == []
