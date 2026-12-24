@@ -292,13 +292,13 @@ class Deck:
         K.chart(s, "line", [fy(y) + KIND.get(f[y][1], "") for y in ys], ser, K.M, K.TOP, lw, 2.95, "Deficits", title="Deficits, % of GDP", size=10)
         if drv:
             K.chart(s, "barh", [n for n, _ in drv] + ["Fiscal deficit"], [("Change", [round(v, 3) for _, v in drv] + [round(sum(v for _, v in drv), 3)], K.NAVY)], 7.4, K.TOP, K.W - K.M - 7.4, 2.95, "Deficit drivers", '+0.00;-0.00',
-                    points=[K.ORANGE if v > 0 else K.BLUE for _, v in drv] + [K.NAVY], title=f"What moves the deficit from {self.RE} to {self.BE}, points of GDP", size=10)
+                    points=[K.ORANGE if v > 0 else K.BLUE for _, v in drv] + [K.NAVY], title=f"Change in the deficit, {self.RE} to {self.BE}, points of GDP", size=10)
         out = []
         if cut is not None:
             out.append(("trending-down" if cut >= 0 else "trending-up", "Pace of consolidation", f"This year's {'cut' if cut >= 0 else 'rise'} is {abs(cut):.2f} points" + (f", against an average of {avg:.1f} points a year since {fy(pk)}. The policy focus is shifting from the yearly deficit to the debt ratio." if avg and cut < avg * 0.6 else ".")))
         a, z, cx = self.ratio("revenue_deficit", "fiscal_deficit"), self.ratio("revenue_deficit", "fiscal_deficit", "re"), self.ratio("capital_expenditure", "fiscal_deficit")
         if a and cx:
-            out.append(("scale", "Quality of the deficit", f"{a:.0f}% of borrowing pays for day-to-day spending" + (f" ({z:.0f}% in {self.P})" if z else "") + f". Capital expenditure equals {cx:.0f}% of the deficit" + (", so most borrowing builds assets." if cx > 60 else ".")))
+            out.append(("scale", "Deficit composition", f"{a:.0f}% of borrowing pays for day-to-day spending" + (f" ({z:.0f}% in {self.P})" if z else "") + f". Capital expenditure equals {cx:.0f}% of the deficit" + (", so most borrowing builds assets." if cx > 60 else ".")))
         ip = self.growth("interest_payments")
         if ip is not None and self.ng:
             pdv = self.share("primary_deficit")
@@ -328,7 +328,7 @@ class Deck:
         for n, k in (("Recovery of loans", "recovery_of_loans"), ("Borrowings", "borrowings_other_liabilities"), ("Total receipts", "total_receipts")):
             if self.val(k):
                 rows.append([n, f"{self.val(k) / 1e5:,.2f}", f"{(self.val(k, 're') or 0) / 1e5:,.2f}", _p(self.growth(k)), f"{self.share(k) or 0:.2f}%"])
-        K.heading(s, 6.6, K.TOP, 6.2, "How the receipts side adds up")
+        K.heading(s, 6.6, K.TOP, 6.2, "Receipts by source")
         K.table(s, 6.6, K.TOP + 0.28, [2.633, 0.9, 0.9, 0.9, 0.9], ["Rs lakh crore", self.BE, self.RE, "Growth", "% of GDP"], rows, "Receipts summary", strong=[i for i, r in enumerate(rows) if r[0] == "Total receipts"], height=2.7)
         out = [("receipt", "Gross taxes", f"Gross tax revenue {_verb(gross['g_be'])} {abs(gross['g_be']) * 100:.1f}% to {_lc(tot)}. " + (f"Direct taxes supply {sum(x['vals'][3] for x in tax if x['key'] in ('income_tax', 'corporation_tax')) / tot * 100:.0f}% of it, which ties receipts to incomes and profits." if len(tax) > 3 else ""))]
         ab = self.detail.get("abstract", {}).get("states_share")
@@ -352,7 +352,7 @@ class Deck:
             return
         ng, tx = self.rev["ngdp"], [x for x in rows if x["key"] in AN.KEYS]
         st = [lcf(x["label"]) for x in tx if x["view"].startswith("Stretch")]
-        s = self.slide("Tax realism", f"Targets for {join_and(st)} look demanding, even with new measures" if st and self.speech else f"Targets for {join_and(st)} look demanding against the record" if st else "Tax targets sit close to trend and nominal GDP growth",
+        s = self.slide("Tax revenue", f"Targets for {join_and(st)} look demanding, even with new measures" if st and self.speech else f"Targets for {join_and(st)} look demanding against the record" if st else "Tax targets sit close to trend and nominal GDP growth",
                        SRC + f" Buoyancy = growth / nominal GDP growth ({ng * 100:.1f}%). Record = actual as % of BE, median of up to five years.", notes="receipts")
         order = {"Stretch": 0, "Realistic": 1, "Conservative": 2}
         rows.sort(key=lambda x: (order.get(x["view"].split(",")[0], 3), -x["g_be"]))
@@ -593,7 +593,7 @@ class Deck:
                        "Source: Union Budget Speeches; Expenditure Profile, Statements 4A and 4B; staff analysis. Rs crore. Only schemes with their own line are shown.")
         half = (K.CW - 0.3) / 2
         if kept:
-            K.heading(s, K.M, K.TOP, half, f"Did the {self.P} announcements get going?")
+            K.heading(s, K.M, K.TOP, half, f"Status of the {self.P} announcements")
             K.table(s, K.M, K.TOP + 0.28, [1.75, 0.8, 0.75, 0.75, 0.75, half - 4.8], [f"{self.P} Speech", "Outlay", self.PBE, self.RE, self.BE, "Assessment"], [[k["name"], inr(k["crore"]), inr(k["be"]), inr(k["re"]), inr(k["be_next"]), k["read"]] for k in kept], "Follow through", size=11, left=(0, 5), height=2.6)
         if fresh:
             x = K.M + half + 0.3 if kept else K.M
@@ -693,7 +693,7 @@ class Deck:
         items = sorted(items, key=lambda t: {"negative": 0, "positive": 1}.get(t[2], 2))
         fin = AN.financing(self.detail)
         tw = 7.2 if fin else K.CW
-        t = K.table(s, K.M, K.TOP, [1.75, tw - 2.75, 1.0], ["Factor", "What the Budget shows", "Signal"], [[a, x, c.capitalize()] for a, x, c, _ in items], "Bond market read", size=11, left=(0, 1), signal=2, height=4.5)
+        t = K.table(s, K.M, K.TOP, [1.75, tw - 2.75, 1.0], ["Factor", "What the Budget shows", "Signal"], [[a, x, c.capitalize()] for a, x, c, _ in items], "Bond-market factors", size=11, left=(0, 1), signal=2, height=4.5)
         if fin:
             k = 6
             cats = [fy(y) + KIND.get(kd, "") for y, kd in zip(fin["years"], fin["kinds"] or [""] * 20)][-k:]
@@ -893,7 +893,7 @@ class Deck:
         K.cards(s, K.M, K.TOP, K.CW, 2.55 if rows else 4.5, cards, 3)
         if rows:
             y = K.TOP + 2.67
-            K.heading(s, K.M, y, 8, f"What each miss does to the {self.C} deficit")
+            K.heading(s, K.M, y, 8, f"Sensitivity of the {self.C} deficit")
             K.table(s, K.M, y + 0.28, [6.333, 2.2, 2.0, 1.8], ["Scenario", "Extra borrowing, Rs crore", "Deficit, % of GDP", "Change, points"], rows, "Scenarios", size=11, height=1.58)
         K.strip(s, ("Weak taxes alone could break the plan, and would force" if gap_ and gd and gap_ / gd > 0.005 else "None of these alone breaks the plan. Two or three together would force") + " a choice between slower capital spending and more borrowing, and past practice points to spending cuts first.")
 

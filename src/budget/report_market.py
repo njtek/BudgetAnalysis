@@ -219,7 +219,7 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
     if drv:
         tot = sum(v for _, v in drv)
         down, up = sorted((x for x in drv if x[1] < -0.02), key=lambda x: x[1]), sorted((x for x in drv if x[1] > 0.02), key=lambda x: -x[1])
-        doc.add_heading("What moves the deficit", 2)
+        doc.add_heading("Change in the deficit", 2)
         spend = sum(v for k, v in drv if k in ("Interest payments", "Capital expenditure", "Other revenue spending"))
         txt = f"The deficit {'narrows' if tot < 0 else 'widens'} by {abs(tot):.2f} pp of GDP. "
         if down:
@@ -233,8 +233,8 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         sale = next(v for k, v in drv if k.startswith("Asset sales"))
         if sale < -0.05:
             bullet(doc, f"Asset sales and loan recoveries contribute {-sale:.2f} pp, {'more than the whole improvement' if -sale > -tot > 0 else 'a sizeable part'}. That is the least certain line in the arithmetic.", lead="Weak spot.")
-        _img(doc, charts.contributions(drv, f"What changes the deficit between RE-{P} and BE-{C} (pp of GDP)", "Source: Union Budget documents; staff calculations. Bars to the left narrow the deficit."))
-    doc.add_heading("Quality of the deficit", 2)
+        _img(doc, charts.contributions(drv, f"Change in the deficit by component, RE-{P} to BE-{C} (pp of GDP)", "Source: Union Budget documents; staff calculations. Bars to the left narrow the deficit."))
+    doc.add_heading("Deficit composition", 2)
     cx = it.get("capital_expenditure", {})
     if fd.get("be_next") and rd_.get("be_next") and fd.get("re") and rd_.get("re") and cx.get("be_next"):
         a, b = rd_["be_next"] / fd["be_next"] * 100, rd_["re"] / fd["re"] * 100
@@ -261,11 +261,11 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
             chg = None if vals[2] is None or vals[3] is None else (vals[3] - vals[2]) * 100
             rows_.append([lab] + [_p(v) for v in vals] + ["n/a" if chg is None else f"{NC.signed(chg, 1)} pp"])
     tbl(doc, ["Ratio", f"Actual-{fy(year-2)}", f"BE-{P}", f"RE-{P}", f"BE-{C}", f"BE-{C} vs RE-{P}"], rows_, widths=[150, 58, 58, 58, 58, 78],
-        title="Deficit quality ratios", src="Source: Union Budget documents; staff calculations.")
+        title="Deficit ratios", src="Source: Union Budget documents; staff calculations.")
     _img(doc, charts.long_series(by_year, [], "Fiscal structure ratios (%)", RATIOS[:2] + RATIOS[3:]))
     tx = it.get("tax_revenue_net", {})
     if tx.get("be_next") and g.get("be_next") and fd.get("be_next"):
-        doc.add_heading("Sensitivity to a revenue or GDP miss", 2)
+        doc.add_heading("Sensitivity analysis", 2)
         rows_ = []
         for pct in (1, 2, 3):
             gap = tx["be_next"] * pct / 100
@@ -273,7 +273,7 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         gap = g["be_next"] * 0.01
         rows_.append(["Nominal GDP 1% lower", "0", f"{fd['be_next'] / (g['be_next'] - gap) * 100:.2f}%", f"{(fd['be_next'] / (g['be_next'] - gap) - fd['be_next'] / g['be_next']) * 100:.2f} pp"])
         tbl(doc, ["Scenario, no offsetting cut", "Extra borrowing (Rs crore)", f"{C} deficit (% of GDP)", "Change"], rows_, widths=[190, 110, 100, 70],
-            title="What a revenue or GDP miss does to the deficit", src="Source: Union Budget documents; staff calculations. Spending is assumed unchanged.")
+            title="Sensitivity of the deficit to revenue and GDP", src="Source: Union Budget documents; staff calculations. Spending is assumed unchanged.")
     if secs.get("fiscal_math"):
         from .report import add_text
         add_text(doc, secs["fiscal_math"])
@@ -325,7 +325,7 @@ def financing(doc, year, parsed, detail, rev, extras, secs, bonds=None, market=N
                                              "Net borrowing": [v * 100 if v else None for v in ng]}, "Gross and net G-sec supply as % of GDP"))
     expect = AN.expectations(market)
     items, label, score = AN.scorecard(year, parsed, detail, rev, extras, expect)
-    doc.add_heading("How the bond market is likely to read it", 2)
+    doc.add_heading("Bond market: Analysis", 2)
     yld = next((v for k, v in (market or {}).items() if "10y yield" in k.lower() and "budget-day" in k.lower()), None)
     pos = [lcf(a) for a, _, c, _ in items if c == "positive"]
     neg = [lcf(a) for a, _, c, _ in items if c == "negative"]
@@ -349,7 +349,7 @@ def financing(doc, year, parsed, detail, rev, extras, secs, bonds=None, market=N
                 f"so yields {'eased' if moved[1] > 0 else 'rose'}.")
     para(doc, txt)
     tbl(doc, ["Factor", "Reading", "Read against", "Signal"], [[a, b, "Consensus" if d == "expectation" else "Last year", c.capitalize()] for a, b, c, d in items],
-        widths=[105, 235, 55, 55], sig_cols=(3,), left_cols=(0, 1, 2), title="Bond-market read of the Budget",
+        widths=[105, 235, 55, 55], sig_cols=(3,), left_cols=(0, 1, 2), title="Bond-market factors in the Budget",
         src="Source: Union Budget documents; staff calculations. Positive = supportive for G-secs; negative = adds to supply or fiscal risk.")
     wk = AN.weekly_supply(detail, prev_detail)
     if wk:
@@ -402,7 +402,7 @@ def revenue(doc, year, parsed, detail, rev, secs, by_year=None):
     C, P = fy(year), fy(year - 1)
     over = f"BE-{C} over RE-{P}"
     it = parsed["items"]
-    doc.add_heading("Revenue: Quality of Growth Assumptions", 1)
+    doc.add_heading("Revenue: Analysis", 1)
     rows = rev["rows"]
     tax = [x for x in rows if x["key"] in AN.KEYS]
     st = [x["label"] for x in rows if x["view"].startswith("Stretch") and x["key"] in AN.KEYS]
@@ -434,7 +434,7 @@ def revenue(doc, year, parsed, detail, rev, secs, by_year=None):
                         "n/a" if x["bu"] is None else f"{x['bu']:.2f}", f"{x['hit'] * 100:.0f}% ({x['hit_n']} yrs)" if x["hit"] else "n/a", x["view"]])
         out[-2][0] = "Total: gross tax revenue"
         tbl(doc, ["Rs lakh crore", f"RE-{P}", f"BE-{C}", "Share of gross tax", f"Growth, {over}", "Buoyancy", "Actual as % of BE, median", "View"], out,
-            widths=[96, 40, 40, 44, 66, 52, 72, 72], sig_cols=(7,), bold_rows=(len(out) - 2,), title="Tax revenue: breakup, growth assumption and track record",
+            widths=[96, 40, 40, 44, 66, 52, 72, 72], sig_cols=(7,), bold_rows=(len(out) - 2,), title="Tax revenue: breakup, budgeted growth and past collections",
             src=f"Source: Union Budget documents (Receipt Budget abstracts). Buoyancy = growth in the head / nominal GDP growth ({ng * 100:.1f}%). "
                 "Brackets show the number of years in the median. View compares budgeted growth with nominal GDP and the head's own record, then checks it against the announcements.")
         backed = [x for x in tax if x["found"]]
@@ -442,7 +442,7 @@ def revenue(doc, year, parsed, detail, rev, secs, by_year=None):
             sign = lambda e: "Adds" if e > 0 else "Reduces" if e < 0 else "Timing"
             tbl(doc, ["Head", "Growth", "Announcements that move collections", "Arithmetic says", "After announcements"],
                 [[x["label"], _p(x["g_be"]), "; ".join(f"{sign(f['effect'])}: {f['what']}" for f in x["found"]), x["verdict"], x["view"]] for x in backed],
-                widths=[84, 44, 220, 76, 86], left_cols=(0, 2), sig_cols=(3, 4), title="Do the announcements justify the growth assumptions?",
+                widths=[84, 44, 220, 76, 86], left_cols=(0, 2), sig_cols=(3, 4), title="Announcements and budgeted growth by tax",
                 src="Source: Union Budget Speech, Part B; Receipt Budget; staff analysis. The Budget does not publish a revenue estimate for each measure, so direction is shown, not size.")
         pts = [x for x in tax + [y for y in rows if y["key"] == "net_tax_revenue"] if x["g_be"] is not None]
         cmap = {"Stretch": "C55A11", "Realistic": "2F56B0", "Conservative": "5B9BD5", "n/a": "8C96A3"}
@@ -518,7 +518,7 @@ def spending_intro(doc, year, parsed):
 # ------------------------------------------------------------------ market announcements and sectors
 def announcements(doc, year, rows, label=None, score=0, speech=True, live=None):
     from . import live_market as LM
-    doc.add_heading("Financial Markets: Announcements and Likely Impact", 1)
+    doc.add_heading("Financial Markets: Announcements and Impact", 1)
     if not rows:
         para(doc, "The Budget Speech was not loaded for this edition, so capital-market proposals are not covered here." if not speech
              else "The Speech has no proposals that touch capital markets or financial intermediaries directly.")
@@ -588,7 +588,7 @@ def sector_table(doc, sect, live=None):
         out.append([f"{s['sector']}\n{ev}", s["signal"]] + ([] if bench is None else ["n/a" if m is None else f"{NC.signed(m, 1)}%"]) + [ben, hurt])
     k = 0 if bench is None else 1
     tbl(doc, ["Sector and Budget evidence", "Impact"] + ["Index move on the day"] * k + ["Positive impact", "Negative impact"], out, widths=[190, 52] + [50] * k + [112, 100], sig_cols=(1,), left_cols=(0, 2 + k, 3 + k),
-        title="Sector read-through of the Budget",
+        title="Sector impact of the Budget",
         src="Source: Union Budget Speech; staff analysis. Impact weighs supportive wording (outlay, incentive, duty cut) against adverse wording (levy, duty rise) in the Speech paragraphs that name a sector. Companies are indicative Nifty 200 names."
             + (f" The index move is the closest NSE sector index; the Nifty 50 moved {bench:+.1f}%." if bench is not None else ""))
     quiet = [s["sector"] for s in sect if s["signal"] == "Neutral" and s["mentions"] < 2]

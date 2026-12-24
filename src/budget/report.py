@@ -23,7 +23,7 @@ TITLES = [
     ("spending", "Spending"), ("income_tax", "Personal Income Tax Changes"),
     ("schemes", "Major Schemes and Announcements"), ("sector_impact", "Sector impact (Nifty)"),
     ("market_view", "Market View"),
-    ("faq", "Questions Readers Ask"), ("what_to_watch", "What to Watch Next"),
+    ("faq", "Frequently Asked Questions"), ("what_to_watch", "What to Watch Next"),
 ]
 KPIS = {
     "fiscal_math": (["fiscal_deficit", "revenue_deficit", "primary_deficit"], ["Fiscal deficit", "Revenue deficit", "Primary deficit"]),

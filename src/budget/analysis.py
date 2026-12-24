@@ -143,7 +143,7 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
     if rd.get("be_next") and fd.get("be_next") and rd.get("re") and fd.get("re"):
         a, b = rd["be_next"] / fd["be_next"] * 100, rd["re"] / fd["re"] * 100
         s = "positive" if a < b - 2 else "negative" if a > b + 2 else "neutral"
-        out.append(("Quality of the deficit", f"{a:.0f}% of the fiscal deficit funds revenue spending (RE: {b:.0f}%). Capex is {ex.get('be_next', 0) / fd['be_next'] * 100:.0f}% of the deficit.", s))
+        out.append(("Deficit composition", f"{a:.0f}% of the fiscal deficit funds revenue spending (RE: {b:.0f}%). Capex is {ex.get('be_next', 0) / fd['be_next'] * 100:.0f}% of the deficit.", s))
     ip, rr = it.get("interest_payments", {}), it.get("revenue_receipts", {})
     if all(ip.get(k) and rr.get(k) for k in ("be_next", "re")):
         a, b = ip["be_next"] / rr["be_next"] * 100, ip["re"] / rr["re"] * 100

@@ -86,7 +86,7 @@ def test_report_has_new_sections_in_order():
                        sectors.signals(SPEECH), details, SPEECH, markets.scan(SPEECH))
     d = Document(io.BytesIO(report.to_bytes(doc)))
     heads = [p.text for p in d.paragraphs if p.style.name == "Heading 1"]
-    order = ["Fiscal Math", "Financing Pattern", "Market Borrowing", "Revenue: Quality of Growth Assumptions", "Financial Markets: Announcements and Likely Impact",
+    order = ["Fiscal Math", "Financing Pattern", "Market Borrowing", "Revenue: Analysis", "Financial Markets: Announcements and Impact",
              "Expenditure"]
     idx = [heads.index(h) for h in order]
     assert idx == sorted(idx) and heads[0] == "Highlights"
@@ -151,3 +151,13 @@ def test_tables_show_latest_year_first():
     design.latest_first(t)
     assert [c.text for c in t.rows[0].cells] == ["Rs crore", "BE-FY27", "RE-FY26", "BE-FY26", "Actual-FY25", "Growth"]
     assert [c.text for c in t.rows[1].cells] == list("x4321g")
+
+
+def test_headings_are_neutral():
+    """Section names and exhibit titles name the subject; the verdict belongs in the text below them."""
+    import re
+    from pathlib import Path
+    src = "\n".join(p.read_text() for p in (Path(__file__).resolve().parents[1] / "src" / "budget").glob("report*.py"))
+    names = re.findall(r'add_heading\(f?"([^"]+)"', src) + re.findall(r'\btitle=f?"([^"]+)"', src)
+    assert len(names) > 40
+    assert not [n for n in names if re.search(r"\?|\bquality\b|\blikely\b|^(?:how|what|did|do|does|is|are|will)\b", n, re.I)]
