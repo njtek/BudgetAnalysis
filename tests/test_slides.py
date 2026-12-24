@@ -110,3 +110,18 @@ def test_misread_past_budget_is_not_charted():
 def test_speech_proposal_becomes_short_instruction():
     d = slides.Deck(2031, {"items": {}}, {}, {}, {}, SPEECH, None, None, None, None, None, None, None)
     assert d.action(4) == "Reduce TCS on overseas tours from 5% to 2%"
+
+
+def test_footers_are_powerpoint_fields_and_bars_keep_their_labels_clear():
+    by, det = _real(2026)
+    p = _open(slides.build(2026, by[2026], by, det[2026], det, SPEECH))
+    kinds = [{x.element.ph.get("type") for x in s.placeholders} for s in p.slides]
+    assert all("ftr" in k for k in kinds) and all({"dt", "sldNum"} <= k for k in kinds[1:])
+    assert all("ftr" in {x.element.ph.get("type") for x in l.placeholders} for l in p.slide_layouts)
+    for c in (x.chart for s in p.slides for x in s.shapes if x.has_chart):
+        xml = c._chartSpace.xml
+        assert all("invertIfNegative" in d for d in xml.split("<c:dPt>")[1:])  # else PowerPoint draws negative bars hollow
+        plot = c.plots[0]
+        if type(plot).__name__ == "BarPlot" and plot.overlap != 100:
+            top = max(v for q in plot.series for v in q.values if v is not None)
+            assert c.value_axis.maximum_scale > top * 1.02 or top <= 0

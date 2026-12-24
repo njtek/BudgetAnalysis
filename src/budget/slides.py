@@ -15,7 +15,6 @@ from . import quality
 from . import series as S
 from . import speech_insights as SI
 from .analyst import inr
-from .brand import NAME
 from .excel_detail import clean_schemes
 from .highlights import debt_gdp, split_paras
 from .metrics import fy
@@ -102,7 +101,7 @@ class Deck:
         return [x for x in (self.rev or {}).get("rows", []) if x["key"] in keys and x["vals"][3]]
 
     def slide(self, tag, title, source=SRC, notes=None):
-        s = self.prs.slides.add_slide(self.prs.layouts["title"])
+        s = K.add_slide(self.prs, "title")
         ph = {p.placeholder_format.idx: p for p in s.placeholders}
         ph[0].text = title
         if K.lines(title, K.CW, 22) > 2:
@@ -141,11 +140,10 @@ class Deck:
 
     # ---- slides
     def cover(self):
-        s = self.prs.slides.add_slide(self.prs.layouts["cover"])
+        s = K.add_slide(self.prs, "cover")
         ph = {p.placeholder_format.idx: p for p in s.placeholders}
         ph[0].text = f"Union Budget {self.C}"
         ph[1].text = "Fiscal arithmetic, borrowing programme, tax changes and what they mean for markets"
-        ph[K.BRAND].text = NAME
 
     def summary(self):
         fd, prv, cx = self.share("fiscal_deficit"), self.share("fiscal_deficit", "re"), self.growth("capital_expenditure")
@@ -294,7 +292,7 @@ class Deck:
         K.chart(s, "line", [fy(y) + KIND.get(f[y][1], "") for y in ys], ser, K.M, K.TOP, lw, 2.95, "Deficits", title="Deficits, % of GDP", size=10)
         if drv:
             K.chart(s, "barh", [n for n, _ in drv] + ["Fiscal deficit"], [("Change", [round(v, 3) for _, v in drv] + [round(sum(v for _, v in drv), 3)], K.NAVY)], 7.4, K.TOP, K.W - K.M - 7.4, 2.95, "Deficit drivers", '+0.00;-0.00',
-                    points=[K.ORANGE if v > 0 else K.BLUE for _, v in drv] + [K.NAVY], title=f"What moves the deficit from {self.RE} to {self.BE}, points of GDP", size=10, vmin=1.35 * min(0, *(v for _, v in drv), sum(v for _, v in drv)) or None)
+                    points=[K.ORANGE if v > 0 else K.BLUE for _, v in drv] + [K.NAVY], title=f"What moves the deficit from {self.RE} to {self.BE}, points of GDP", size=10)
         out = []
         if cut is not None:
             out.append(("trending-down" if cut >= 0 else "trending-up", "Pace of consolidation", f"This year's {'cut' if cut >= 0 else 'rise'} is {abs(cut):.2f} points" + (f", against an average of {avg:.1f} points a year since {fy(pk)}. The policy focus is shifting from the yearly deficit to the debt ratio." if avg and cut < avg * 0.6 else ".")))
@@ -805,8 +803,10 @@ class Deck:
                        f"Source: NSE index closes for {self.live['date']:%-d %B %Y}" + (f" and {self.live['week_date']:%-d %B %Y}" if self.live.get("week_date") else "") + ("; ECB reference rate for the rupee" if self.live.get("inr") else "") + ". Moves also reflect global news.", notes="market_view")
         order = sorted(moves, key=lambda m: -m[1])
         two = all(m[2] is not None for m in order)
-        ser = [("Budget day", [round(m[1], 2) for m in order], K.NAVY)] + ([("Pre-Budget close to a week later", [round(m[2], 2) for m in order], K.LIGHT)] if two else [])
-        K.chart(s, "barh", [m[0] for m in order], ser, K.M, K.TOP, 7.3, 4.5, "Index moves", "+0.0;-0.0", title="Change in NSE indices, %", size=9.5)
+        tone = lambda j: [K.STEEL if m[0] == "Nifty 50" else K.ORANGE if m[j] < 0 else K.NAVY for m in order]
+        w = 3.6 if two else 7.3
+        for j, x, head in [(1, K.M, "Budget day, % change")] + ([(2, K.M + 3.7, "Pre-Budget close to a week later, %")] if two else []):
+            K.chart(s, "barh", [m[0] for m in order], [("Change", [round(m[j], 2) for m in order], K.NAVY)], x, K.TOP, w, 4.5, head, "+0.0;-0.0", title=head, size=10, points=tone(j))
         told = lambda m: f"{m[0]} {_verb(m[1], 'rose', 'fell')} {abs(m[1]):.1f}%" + (f" and was {abs(m[2]):.1f}% {'above' if m[2] >= 0 else 'below'} its pre-Budget close a week later." if m[2] is not None else ".")
         out = [("trending-down", "Weakest on the day", told(lo)),
                ("trending-up", "Strongest on the day", told(hi))]
@@ -918,7 +918,7 @@ class Deck:
             K.strip(s, f"Since {fy(z)} the deficit has moved from {d(f)} of GDP, capital expenditure from {d(c)}, and interest from {d(i)} of revenue receipts.", "Long view")
 
     def closing(self):
-        s = self.prs.slides.add_slide(self.prs.layouts["closing"])
+        s = K.add_slide(self.prs, "closing")
         ph = {p.placeholder_format.idx: p for p in s.placeholders}
         ph[0].text = "Sources and disclaimer"
         text = [f"Figures come from the Union Budget {self.C} documents published at indiabudget.gov.in: Budget at a Glance, Receipt Budget, Expenditure Profile and Budget Speech, where available.",
