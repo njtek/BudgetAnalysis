@@ -26,3 +26,16 @@ def test_parse_and_moves(monkeypatch):
 
 def test_budget_day_after_an_election():
     assert L.budget_day(2024) == date(2024, 7, 23) and L.budget_day(2031) == date(2031, 2, 1)
+
+
+def test_intraday_uses_nse_previous_close(monkeypatch):
+    now = L.datetime(2030, 2, 1, 11, 0, tzinfo=L.IST).timestamp()
+
+    class R:
+        def json(self):
+            return {"chart": {"result": [{"meta": {"regularMarketTime": now, "regularMarketPrice": 102.0, "regularMarketChangePercent": 0.4}}]}}
+
+    monkeypatch.setattr(L, "_get", lambda url, timeout: R())
+    got = L.intraday(date(2030, 2, 1), before={"Nifty Auto": (100.0, 1.0)})
+    assert round(got["Nifty Auto"][1], 6) == 2.0 and got["Sensex"][1] == 0.4  # NSE close first, Yahoo's own figure if NSE has none
+    assert L.intraday(date(2030, 2, 2), before={}) == {}  # yesterday's prices are not today's

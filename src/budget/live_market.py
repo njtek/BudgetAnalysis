@@ -77,17 +77,22 @@ def session(day: date, step=1, tries=5, today: date | None = None, get=closes):
     return None
 
 
-def intraday(day: date, timeout=8) -> dict:
-    """Index moves so far on `day` against the previous close, for use before the closing file is out."""
+def intraday(day: date, timeout=8, before=None) -> dict:
+    """Index moves so far on `day` against the previous close, for use before the closing file is out.
+    The base is NSE's own close: Yahoo's daily history skips sessions for some sector indices."""
+    if before is None:
+        before = (session(day - timedelta(days=1), -1) or (None, {}))[1]
     out = {}
     for name, sym in LIVE.items():
         try:
             res = _get(YAHOO.format(sym.replace("^", "%5E").replace("=", "%3D")), timeout).json()["chart"]["result"][0]
-            m, q = res["meta"], res["indicators"]["quote"][0]["close"]
-            stamps = [datetime.fromtimestamp(t, IST).date() for t in res["timestamp"]]
-            prev = [c for t, c in zip(stamps, q) if c and t < day]
-            if datetime.fromtimestamp(m["regularMarketTime"], IST).date() == day and prev:
-                out[name] = (m["regularMarketPrice"], (m["regularMarketPrice"] / prev[-1] - 1) * 100)
+            m = res["meta"]
+            if datetime.fromtimestamp(m["regularMarketTime"], IST).date() != day:
+                continue
+            now, base = m["regularMarketPrice"], (before.get(name) or (None,))[0]
+            chg = (now / base - 1) * 100 if base else m.get("regularMarketChangePercent")
+            if chg is not None:
+                out[name] = (now, chg)
         except (requests.RequestException, KeyError, IndexError, TypeError, ValueError):
             if not out:  # the first call failed: the feed is out of reach, do not wait for the rest
                 return {}
