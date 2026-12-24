@@ -157,6 +157,19 @@ def ready(store, year, dirs) -> bool:
         return False
 
 
+def pull_accounts(store, dest: Path) -> bool:
+    """Fetch the monthly accounts (cga.json) saved by the monthly fetch job. Never raises."""
+    try:
+        b = store.get("cga.json")
+        if b and "ytd" in json.loads(b):
+            dest.mkdir(parents=True, exist_ok=True)
+            (dest / "cga.json").write_bytes(b)
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def pull_speech(store, year, data: Path) -> bool:
     """Fetch speech text saved by the auto-fetch job (data/speech/<year>.txt on the data branch)."""
     dest = data / "speech" / f"{year}.txt"

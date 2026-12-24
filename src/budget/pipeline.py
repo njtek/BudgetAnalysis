@@ -3,7 +3,7 @@ import io
 import json
 from pathlib import Path
 
-from . import agent, persist, bonds, commentary, llm, detail, docyear, excel, fetch, highlights, live_market, markets, parse, quality, report, sectors, slides
+from . import agent, persist, bonds, cga, commentary, llm, detail, docyear, excel, fetch, highlights, live_market, markets, parse, quality, report, sectors, slides
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -95,6 +95,7 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
             persist.pull(store, y, data / "parsed", refresh=y == latest)
         for y in {year, *compare_years}:  # earlier speeches feed the "what changed" charts
             persist.pull_speech(store, y, data)
+        persist.pull_accounts(store, data / "parsed")
     for y in sorted({year, *compare_years}):
         try:
             by_year[y] = ensure_year(y, latest, data, uploads if y == year else None, store)
@@ -160,7 +161,7 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
     if store:  # save detail/bonds/expenditure JSON made this run
         for y in by_year:
             persist.push(store, y, data / "parsed")
-    wb = excel.build_workbook(by_year, details={**dets, year: det})
+    wb = excel.build_workbook(by_year, details={**dets, year: det}, accounts=cga.load(data / "parsed", ROOT / "data" / "parsed"))
     xb = io.BytesIO(); wb.save(xb)
     try:
         deck = slides.to_bytes(slides.build(year, parsed, by_year, det, dets, speech, hl, mrows, sect, market, com["sections"], speeches, moved))

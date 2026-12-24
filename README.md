@@ -27,3 +27,5 @@ To brand it, open **Insert > Header & Footer**, type your brand name in **Footer
 
 ## Excel workbook
 The Cover sheet links to every sheet; each sheet links back and jumps to a Budget year. Besides Budget at a Glance it has Revenue, Receipts Trend, Cesses, Expenditure, Ministries, Schemes and States, built from `data/parsed/<year>_detail.json` (`excel_detail.py`). A sheet or year with no stored data is left out.
+
+**CGA sheets.** `CGA vs Budget` tests the Budget's growth for the running year against the monthly accounts from cga.nic.in, allowing for seasonality (`CGA Seasonality`, five full years without FY21); `CGA Monthly` holds the figures. Before 1 Feb it judges the Budget Estimates, afterwards the Revised Estimates and next year's growth. `fetch-cga.yml` refreshes `data/parsed/cga.json` on the parsed-data branch each month end (`cga.py`, `excel_cga.py`).
