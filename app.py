@@ -1,4 +1,4 @@
-"""Streamlit UI: pick year, enter market levels, generate Word report + Excel."""
+"""Streamlit UI: pick year, enter market levels, generate Word report, PowerPoint and Excel."""
 import os
 import sys
 import tempfile
@@ -248,6 +248,9 @@ with result_box:
         st.success("Report ready.")
         st.download_button("Download Word report", res["docx"], f"budget_{ry}.docx",
                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document", key="dl_docx")
+        if res.get("pptx"):
+            st.download_button("Download PowerPoint", res["pptx"], f"budget_{ry}.pptx",
+                               "application/vnd.openxmlformats-officedocument.presentationml.presentation", key="dl_pptx")
         st.download_button("Download Excel", res["xlsx"], f"budget_{ry}.xlsx",
                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="dl_xlsx")
         try:

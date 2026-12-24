@@ -5,6 +5,7 @@ pytest
 openpyxl
 xlrd
 python-docx
+python-pptx
 anthropic
 streamlit>=1.42
 Authlib>=1.3
