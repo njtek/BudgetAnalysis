@@ -12,7 +12,7 @@ from pathlib import Path
 
 import requests
 
-from . import detail, docyear, fetch, parse, quality
+from . import detail, docyear, fetch, major, parse, quality
 from .fetch import budget_year
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -96,6 +96,20 @@ def get(url: str) -> tuple[bytes, str] | None:
     return None
 
 
+def major_check(pdf: Path, det: dict, year: int) -> tuple[str, bool]:
+    """Read Expenditure of Major Items from the downloaded PDF itself, even when it is stored already, and compare."""
+    try:
+        new = major.read(pdf)
+    except Exception as e:
+        return f"Budget {year}: major items not read ({e})", True
+    if not new:
+        return f"Budget {year}: Expenditure of Major Items not found in Budget at a Glance", True
+    a, b = major.table({"major_items": new}), major.table(det)
+    diff = sorted(k for k in a.keys() | b.keys() if any((a.get(k) or {}).get(c) != (b.get(k) or {}).get(c) for c in major.COLS))
+    size = f"{len(a)} major items read from the PDF, total {new['total']['be_next']:.0f}"
+    return f"Budget {year}: {size}, " + (f"different from stored: {', '.join(diff)}" if diff else "same as stored"), bool(diff)
+
+
 def run(year: int, probe=False, data: Path | None = None) -> dict:
     cfg = json.loads(fetch.CFG.read_text())
     data = data or ROOT / "data"
@@ -139,6 +153,9 @@ def run(year: int, probe=False, data: Path | None = None) -> dict:
         report["check"] = quality.continuity(new, prev) + [f"not found: {k}" for k in new["missing"]]
     det = detail.load(year, data)
     report["check"] = report.get("check", []) + det.get("errors", [])
+    text, problem = major_check(raw / "bag.pdf", det, year)
+    print(f"::{'warning' if problem else 'notice'}::{text}")  # shown on the run's page
+    report["check"] += [text] if problem else []
     if "speech" in got:
         from . import commentary
         sp = data / "speech" / f"{year}.txt"

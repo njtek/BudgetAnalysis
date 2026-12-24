@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from budget import detail, excel, major, norm, report, slides
+from budget import autofetch, detail, excel, major, norm, report, slides
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests/fixtures"
@@ -91,3 +91,15 @@ def test_slide_table_never_loses_rows(year):
     prs = slides.build(year, parsed[year], {year: parsed[year]}, details[year], details)
     got = sum(len(x.table.rows) - 1 for s in prs.slides for x in s.shapes if x.has_table and x.name.startswith("Major items,"))
     assert got == len(major.table(details[year])) + 1
+
+
+def test_fetch_job_reads_the_pdf_even_when_stored(monkeypatch):
+    m = major.parse_lines(text(2026))
+    monkeypatch.setattr(major, "read", lambda p: m)
+    msg, bad = autofetch.major_check(Path("bag.pdf"), {"major_items": m}, 2026)
+    assert not bad and "23 major items" in msg and "same as stored" in msg
+    other = json.loads(json.dumps(m))
+    other["rows"][1]["be"] += 1
+    assert autofetch.major_check(Path("bag.pdf"), {"major_items": other}, 2026) == (msg.replace("same as stored", "different from stored: defence"), True)
+    monkeypatch.setattr(major, "read", lambda p: {})
+    assert autofetch.major_check(Path("bag.pdf"), {}, 2027)[1]
