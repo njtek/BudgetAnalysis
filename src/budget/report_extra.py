@@ -43,7 +43,7 @@ def cesses(doc, year, detail):
     tot_re, tot_be = sum(x["re"] for x in rows), sum(x["be_next"] for x in rows)
     msg = f"Cesses and surcharges are budgeted at {_lc(tot_be)} in {C}, {_g(tot_be, tot_re).lstrip('+')} against RE-{P}"
     if comp and comp[0]["re"] and not comp[0]["be_next"]:
-        msg = f"GST compensation cess drops out of the {C} estimates; other cesses and surcharges total {_lc(tot_be)}"
+        msg = f"The {C} estimates exclude GST compensation cess; other cesses and surcharges total {_lc(tot_be)}"
     headline(doc, msg)
     g4 = NC.gdp_cols(year)
     if g4:

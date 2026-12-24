@@ -64,7 +64,7 @@ def test_revenue_verdicts_and_scorecard():
     details = {y: json.loads((ROOT / f"data/parsed/{y}_detail.json").read_text()) for y in range(2019, 2027)}
     rev = AN.revenue(2026, details[2026], details)
     v = {r["key"]: r["verdict"] for r in rev["rows"]}
-    assert set(v.values()) <= {"Realistic", "Stretch", "Conservative", "n/a"} and v["union_excise"] == "Stretch"
+    assert set(v.values()) <= {"Realistic", "Ambitious", "Conservative", "n/a"} and v["union_excise"] == "Ambitious"
     parsed = json.loads((ROOT / "data/parsed/2026.json").read_text())
     parsed["items"]["gdp"] = {"re": 35697923.0, "be_next": 39300393.0}
     items, label, score = AN.scorecard(2026, parsed, details[2026], rev)
@@ -119,9 +119,9 @@ def test_stretch_call_weighs_announcements():
     d = {"taxlines": [{"label": "GST Compensation Cess", "re": 88.0, "be_next": 0.0}]}
     f = A.tax_drivers(speech, d)
     assert f["income_tax"][0]["effect"] == 1 and f["customs"][0]["effect"] == -1 and "corporation_tax" not in f
-    x = {"verdict": "Stretch", "vals": [0, 0, 100.0, 120.0]}
-    assert A.judge(x, f["income_tax"], 0.1)[0] == "Stretch, part explained"
-    assert A.judge(x, [], 0.1) == ("Stretch", "No announcement in the Budget explains the step-up, so it rests on growth and compliance.")
+    x = {"verdict": "Ambitious", "vals": [0, 0, 100.0, 120.0]}
+    assert A.judge(x, f["income_tax"], 0.1)[0] == "Ambitious, part explained"
+    assert A.judge(x, [], 0.1) == ("Ambitious", "No announcement in the Budget explains the step-up, so it rests on growth and compliance.")
     view, why = A.judge({"verdict": "Conservative", "vals": [0, 0, 1088.0, 1100.0]}, f["gst"], 0.1)
     assert view == "Realistic" and "Like for like" in why
 

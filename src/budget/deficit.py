@@ -197,16 +197,16 @@ def points(detail, year: int, cur: str, prev: str) -> list[tuple]:
     extra = m["market"][3] - m["market"][2]
     out.append(("layers", "Market borrowing", f"Bonds and T-bills fund **{a:.0f}% of the deficit**, against {b:.0f}% in {prev}. The amount {'rises' if extra >= 0 else 'falls'} by {signed(extra)}."))
     if "small_savings" in m:
-        out.append(("scale", "Small savings", f"Small savings fund {share('small_savings', 3, 'be_next'):.0f}% ({share('small_savings', 2, 're'):.0f}% in {prev}). **Every rupee from here is a rupee the bond market does not have to lend.**"))
+        out.append(("scale", "Small savings", f"Small savings fund {share('small_savings', 3, 'be_next'):.0f}% ({share('small_savings', 2, 're'):.0f}% in {prev}). **This reduces reliance on market borrowing.**"))
     if "cash" in m:
         c = m["cash"][3]
-        out.append(("refresh-cw", "Cash balance", (f"The government plans to run down cash by {signed(c)}, or {c / t['be_next'] * 100:.1f}% of the deficit. **This lowers borrowing now but cannot be repeated without end.**" if c > 0 else
+        out.append(("refresh-cw", "Cash balance", (f"The government plans to run down cash by {signed(c)}, or {c / t['be_next'] * 100:.1f}% of the deficit. **This reduces borrowing this year; cash balances are a finite source.**" if c > 0 else
                                                   f"The government plans to add {signed(c)} to its cash balance." if c < 0 else "No change in the cash balance is planned.")))
     gaps = {k: v[2] - v[1] for k, v in m.items() if v[2] - v[1]}
     if gaps:
         k = max(gaps, key=lambda k: abs(gaps[k]))
         name = (MARKET_ALL if k == "market" else LABELS[k]).split(",")[0].split(" (")[0].lower()
-        out.append(("triangle-alert", f"Plan against outcome, {prev}", f"The largest change from the {prev} budget was in {name}: **{signed(gaps[k])} {'more' if gaps[k] > 0 else 'less'} than planned** ({inr(m[k][1])} budgeted, {inr(m[k][2])} revised)."))
+        out.append(("triangle-alert", f"Budget versus revised, {prev}", f"The largest change from the {prev} budget was in {name}: **{signed(gaps[k])} {'more' if gaps[k] > 0 else 'less'} than planned** ({inr(m[k][1])} budgeted, {inr(m[k][2])} revised)."))
     return out
 
 
@@ -222,7 +222,7 @@ def debt_points(trend, year: int) -> list[tuple]:
     out = [("trending-down" if d <= 0 else "trending-up", "Debt to GDP", f"Central government debt is set at **{cur['frbm']:.1f}% of GDP in {fy(year)}**, {'down' if d < 0 else 'up'} {abs(d):.1f} points from {prv['frbm']:.1f}%." if d else
             f"Central government debt holds at **{cur['frbm']:.1f}% of GDP**.")]
     if peak["fy"] < year:
-        out.append(("gauge", "Distance travelled", f"The peak was {peak['frbm']:.1f}% in {fy(peak['fy'])}; {peak['frbm'] - cur['frbm']:.1f} points have been worked off since." +
+        out.append(("gauge", "Change from the peak", f"The peak was {peak['frbm']:.1f}% in {fy(peak['fy'])}; {peak['frbm'] - cur['frbm']:.1f} points above the current level." +
                     (f" It is still **{cur['frbm'] - low['frbm']:.1f} points above {fy(low['fy'])}**." if cur["frbm"] - low["frbm"] >= 0.5 else "")))
     out.append(("scale", "Two measures", f"On the Statement of Liabilities basis the figure is {cur['liabilities']:.1f}%. The FRBM measure is {cur['frbm'] - cur['liabilities']:.1f} points higher because it values external debt at current exchange rates and adds extra-budgetary liabilities."))
     return out

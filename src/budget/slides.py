@@ -131,8 +131,8 @@ class Deck:
         return out
 
     def shortfall(self):
-        """Receipts missing if the heads marked Stretch grow only at their recent median pace: (Rs crore, labels)."""
-        xs = [x for x in self.heads(AN.KEYS + ["dividends_profits", "disinvestment_misc_capital"]) if x["verdict"] == "Stretch"]
+        """Receipts missing if the heads marked Ambitious grow only at their recent median pace: (Rs crore, labels)."""
+        xs = [x for x in self.heads(AN.KEYS + ["dividends_profits", "disinvestment_misc_capital"]) if x["verdict"] == "Ambitious"]
         gap = sum(max(x["vals"][3] - x["vals"][2] * (1 + (x["hist_g"] if x["hist_g"] is not None else self.ng)), 0) for x in xs)
         return gap, [lcf(x["label"].split(" / ")[0]) for x in xs]
 
@@ -187,41 +187,41 @@ class Deck:
         out = []
         if None not in (fd, prv, cx):
             keep = ng is not None and cx >= ng - 0.005
-            out.append(("The Budget narrows the deficit without giving up investment, a creditable balance." if keep else "The Budget narrows the deficit but lets investment lag the economy.") if fd <= prv + 0.005
-                       else "The Budget accepts a wider deficit" + (" to pay for faster investment." if keep else " without faster investment to show for it."))
+            out.append(("The Budget reduces the deficit while capital expenditure keeps pace with nominal GDP." if keep else "The Budget reduces the deficit, with capital expenditure growing more slowly than nominal GDP.") if fd <= prv + 0.005
+                       else "The deficit widens" + (" alongside faster capital expenditure." if keep else " without a corresponding rise in capital expenditure."))
         gap, names = self.shortfall()
         b = self.borrow()
         risks = ([f"tax targets ({join_and(names[:2])})"] if names else []) + ([f"net bond supply of {_lc(b['net'][0])}"] if b and b["net"][0] and b["net"][1] and b["net"][0] > b["net"][1] * 1.05 else [])
         if risks:
             out.append(f"The main risks sit in {join_and(risks)}.")
-        return " ".join(out) or "The figures below set out the plan; the assumptions behind them matter more than the headline."
+        return " ".join(out) or "The figures below set out the plan; the underlying assumptions are assessed in the pages that follow."
 
     def takeaways(self):
         out = []
         fr, fb = self.share("fiscal_deficit", "re"), self.share("fiscal_deficit", "be")
         if fr and fb:
-            out.append(("target", "Fiscal discipline", f"{self.P} is set to close at {fr:.1f}% of GDP against a target of {fb:.1f}%. " + ("Meeting the target is to the Government's credit." if fr <= fb + 0.05 else "The target was missed.") +
-                        (f" This year's cut is only {fr - self.share('fiscal_deficit'):.2f} points, so most of the adjustment is already done." if 0 <= fr - (self.share("fiscal_deficit") or 0) < 0.2 else "")))
+            out.append(("target", "Fiscal discipline", f"{self.P} is set to close at {fr:.1f}% of GDP against a target of {fb:.1f}%. " + ("The target was met." if fr <= fb + 0.05 else "The target was missed.") +
+                        (f" This year's cut is only {fr - self.share('fiscal_deficit'):.2f} points, so most of the adjustment has already taken place." if 0 <= fr - (self.share("fiscal_deficit") or 0) < 0.2 else "")))
         nt = self.growth("tax_revenue_net")
         if nt is not None and self.ng:
-            hot = [lcf(x["label"]) for x in self.heads(AN.KEYS) if x["view"].startswith("Stretch")]
+            hot = [lcf(x["label"]) for x in self.heads(AN.KEYS) if x["view"].startswith("Ambitious")]
             out.append(("receipt", "Revenue", f"Net tax revenue is budgeted to grow {nt * 100:.1f}% against nominal GDP growth of {self.ng * 100:.1f}%, " +
-                        ("a cautious total." if nt < self.ng - 0.01 else "in line with the economy." if nt < self.ng + 0.01 else "which leaves little room for a slowdown.") + (f" Within it, {join_and(hot)} still ask{'s' if len(hot) == 1 else ''} for more than the record supports." if hot else "")))
+                        ("a cautious total." if nt < self.ng - 0.01 else "in line with the economy." if nt < self.ng + 0.01 else "which leaves little room for a slowdown.") + (f" Within it, {join_and(hot)} remain{'s' if len(hot) == 1 else ''} above the historical trend." if hot else "")))
         b = self.borrow()
         if b and b["net"][0] and b["net"][1]:
             g = b["net"][0] / b["net"][1] - 1
-            out.append(("landmark", "Bond supply", f"Net market borrowing {_verb(g)} {abs(g) * 100:.0f}% to {_lc(b['net'][0])}. " + ("With repayments also rising, " if g > 0.05 and (b["repay"][0] or 0) > (b["repay"][1] or 0) * 1.1 else "") + (("the" if (b["repay"][0] or 0) > (b["repay"][1] or 0) * 1.1 else "The") + " market has to absorb clearly more paper, which weighs on bond prices." if g > 0.05 else "The load on the bond market looks manageable.")))
+            out.append(("landmark", "Bond supply", f"Net market borrowing {_verb(g)} {abs(g) * 100:.0f}% to {_lc(b['net'][0])}. " + ("With repayments also rising, " if g > 0.05 and (b["repay"][0] or 0) > (b["repay"][1] or 0) * 1.1 else "") + (("the" if (b["repay"][0] or 0) > (b["repay"][1] or 0) * 1.1 else "The") + " market has to absorb materially higher supply, which is negative for bond prices." if g > 0.05 else "Net supply appears manageable.")))
         ec, cr = self.growth("effective_capex"), self.growth("capital_expenditure")
         if ec is not None and cr is not None:
             out.append(("hard-hat", "Public investment", f"Effective capital expenditure, which adds grants to States for assets, {_verb(ec)} {abs(ec) * 100:.0f}% to {_lc(self.val('effective_capex'))}, or {self.share('effective_capex') or 0:.1f}% of GDP. " + ("States carry a growing part of the investment plan." if ec > cr + 0.02 else "The Centre keeps the lead role.")))
         a, z = self.ratio("interest_payments", "revenue_receipts"), self.ratio("interest_payments", "revenue_receipts", "re")
         if a:
-            out.append(("percent", "Interest burden", f"Interest takes {a:.0f}% of revenue receipts" + (f", against {z:.0f}% in {self.P}. " if z else ". ") + ("Past borrowing is crowding out other spending, so debt reduction matters as much as the deficit." if z and a > z + 0.3 else "The burden is steady to lower, which frees room for other spending.")))
+            out.append(("percent", "Interest burden", f"Interest takes {a:.0f}% of revenue receipts" + (f", against {z:.0f}% in {self.P}. " if z else ". ") + ("A rising interest share limits room for other spending, which adds weight to debt reduction." if z and a > z + 0.3 else "The interest burden is stable to lower.")))
         n50 = (self.live.get("day") or {}).get("Nifty 50")
         if n50:
             wk = LM.since(self.live, "Nifty 50")
             out.append(("activity", "Market reaction", f"The Nifty 50 {_verb(n50[1], 'rose', 'fell')} {abs(n50[1]):.1f}% on Budget day" + (f" and stood {abs(wk):.1f}% {'above' if wk >= 0 else 'below'} its pre-Budget close about a week later" if wk is not None else "") + ". " +
-                        ("The first reaction did not last." if wk is not None and wk * n50[1] < 0 else "Moves also reflect global news.")))
+                        ("The initial move reversed." if wk is not None and wk * n50[1] < 0 else "Moves also reflect global news.")))
         elif self.speech:
             f = self.funding()
             if f:
@@ -271,7 +271,7 @@ class Deck:
         K.cards(s, 8.78, K.TOP, K.W - K.M - 8.78, 4.5, out, 1)
         r_ = self.growth("revenue_receipts")
         K.strip(s, (f"Revenue receipts grow {r_ * 100:.1f}%, " + ("slower than spending, so borrowing fills the gap. " if r_ < g else "faster than spending, which supports consolidation. ") if r_ is not None else "") +
-                ("Growing the Budget more slowly than the economy shrinks the State's footprint and keeps the debt path credible." if self.ng and g < self.ng else "Spending that outpaces the economy needs revenue to surprise on the upside."))
+                ("Spending growth below nominal GDP lowers expenditure as a share of the economy and supports the debt path." if self.ng and g < self.ng else "Spending growth above nominal GDP depends on stronger revenue."))
 
     def deficit(self):
         r = {k: S.ratio(self.by_year, k, "gdp") for k in ("fiscal_deficit", "revenue_deficit", "primary_deficit")}
@@ -307,10 +307,10 @@ class Deck:
             out.append(("percent", "Interest and the primary deficit", f"Interest grows {ip * 100:.1f}% against {self.ng * 100:.1f}% for nominal GDP." + (f" Without interest the deficit is just {pdv:.1f}% of GDP, so past debt, not new policy, drives borrowing." if pdv is not None and pdv < 1.5 else "")))
         if drv:
             wide, tight = max(drv, key=lambda t: t[1]), min(drv, key=lambda t: t[1])
-            out.append(("layers", "What does the work", f"{tight[0]} narrows the deficit by {abs(tight[1]):.2f} points, while {lcf(wide[0])} widens it by {wide[1]:.2f}. " + ("The adjustment comes from holding back routine spending." if tight[0].startswith("Other revenue") else "")))
+            out.append(("layers", "Main drivers", f"{tight[0]} narrows the deficit by {abs(tight[1]):.2f} points, while {lcf(wide[0])} widens it by {wide[1]:.2f}. " + ("The adjustment comes from holding back routine spending." if tight[0].startswith("Other revenue") else "")))
         K.cards(s, K.M, K.TOP + 3.08, K.CW, 1.42, out, 4)
         tx, gd, fd = self.val("tax_revenue_net"), self.gdp.get("be_next"), self.val("fiscal_deficit")
-        K.strip(s, f"{'The cushion is thin' if prv - cur < 2 * tx / gd else 'There is some cushion'}: a 1% shortfall in net tax revenue adds Rs {inr(round(tx * 0.01, -2))} crore, or {tx / gd:.2f} points. It would take a {max((prv - cur) / (tx / gd), 0):.1f}% miss to wipe out this year's consolidation." if tx and gd and cut and cut > 0 else
+        K.strip(s, f"{'Headroom is limited' if prv - cur < 2 * tx / gd else 'There is some headroom'}: a 1% shortfall in net tax revenue adds Rs {inr(round(tx * 0.01, -2))} crore, or {tx / gd:.2f} points. It would take a {max((prv - cur) / (tx / gd), 0):.1f}% miss to offset this year's consolidation." if tx and gd and cut and cut > 0 else
                 "The path depends on revenue: any shortfall adds directly to the deficit unless spending is cut.")
 
     def financing(self):
@@ -344,7 +344,7 @@ class Deck:
         K.table(s, K.M + 8.2, K.TOP, [1.4, 1.35, 1.35], ["% of GDP", "FRBM", "Liabilities"],
                 [[fy(x["fy"]) + (f" {x['kind']}" if x["kind"] != "Actual" else ""), f"{x['frbm']:.1f}", f"{x['liabilities']:.1f}"] for x in trend[::-1]], "Debt to GDP table", size=10, height=2.98)
         K.cards(s, K.M, K.TOP + 3.08, K.CW, 1.42, [(i, h, t.replace("**", "")) for i, h, t in pts], len(pts))
-        K.strip(s, "Debt, not only the yearly deficit, is now the measure to watch: it falls when nominal GDP grows faster than the government borrows.")
+        K.strip(s, "Debt to GDP complements the annual deficit as a fiscal indicator: it falls when nominal GDP grows faster than the government borrows.")
 
     def receipts(self):
         tax = self.heads(AN.KEYS)
@@ -371,13 +371,13 @@ class Deck:
             out.append(("map-pin", "States' share", f"States receive {_lc(ab[3])}, or {ab[3] / tot * 100:.1f}% of gross taxes ({ab[2] / was * 100:.1f}% in {self.RE}). Cesses and surcharges are not shared with them."))
         dv = next(iter(self.heads(["dividends_profits"])), None)
         if dv and self.val("non_tax_revenue"):
-            out.append(("piggy-bank", "Reliance on dividends", f"Dividends supply {dv['vals'][3] / self.val('non_tax_revenue') * 100:.0f}% of non-tax revenue, or {_lc(dv['vals'][3])}. They depend on RBI and bank profits, which the Budget does not control."))
+            out.append(("piggy-bank", "Reliance on dividends", f"Dividends supply {dv['vals'][3] / self.val('non_tax_revenue') * 100:.0f}% of non-tax revenue, or {_lc(dv['vals'][3])}. They depend on RBI and public sector bank profits, which are outside direct Budget control."))
         a, z = self.val("disinvestment"), self.val("disinvestment", "re")
         if a and z:
-            out.append(("handshake", "Asset sales", f"Disinvestment is set at Rs {inr(a)} crore, " + (f"{a / z:.1f} times last year's revised figure of Rs {inr(z)} crore. That needs a real sales pipeline." if a > z * 1.3 else f"against Rs {inr(z)} crore last year.")))
+            out.append(("handshake", "Asset sales", f"Disinvestment is set at Rs {inr(a)} crore, " + (f"{a / z:.1f} times last year's revised figure of Rs {inr(z)} crore. Delivery depends on the pipeline of asset sales." if a > z * 1.3 else f"against Rs {inr(z)} crore last year.")))
         K.cards(s, K.M, K.TOP + 3.08, K.CW, 1.42, out, 4)
         tg = AN.tax_gdp(self.parsed)
-        K.strip(s, (f"Net tax revenue " + (f"holds at {tg['be_next']:.1f}% of GDP. " if abs(tg["be_next"] - tg["re"]) < 0.06 else f"{_verb(tg['be_next'] - tg['re'])} to {tg['be_next']:.1f}% of GDP from {tg['re']:.1f}%. ") + ("The plan does not lean on a rising tax ratio, which makes the total easier to trust than some of its parts." if tg["be_next"] <= tg["re"] + 0.06 else "The plan needs taxes to outgrow the economy, so collections deserve close tracking.")) if len(tg) == 2 else
+        K.strip(s, (f"Net tax revenue " + (f"holds at {tg['be_next']:.1f}% of GDP. " if abs(tg["be_next"] - tg["re"]) < 0.06 else f"{_verb(tg['be_next'] - tg['re'])} to {tg['be_next']:.1f}% of GDP from {tg['re']:.1f}%. ") + ("The plan does not assume a higher tax ratio, which lowers risk to the aggregate estimate." if tg["be_next"] <= tg["re"] + 0.06 else "The plan assumes taxes grow faster than the economy, so monthly collections will be important.")) if len(tg) == 2 else
                 "The composition of receipts matters as much as the total: taxes on income move with the cycle.")
 
     def tax_growth(self):
@@ -386,10 +386,10 @@ class Deck:
         if len(rows) < 3:
             return
         ng, tx = self.rev["ngdp"], [x for x in rows if x["key"] in AN.KEYS]
-        st = [lcf(x["label"]) for x in tx if x["view"].startswith("Stretch")]
-        s = self.slide("Tax revenue", f"Targets for {join_and(st)} look demanding, even with new measures" if st and self.speech else f"Targets for {join_and(st)} look demanding against the record" if st else "Tax targets sit close to trend and nominal GDP growth",
+        st = [lcf(x["label"]) for x in tx if x["view"].startswith("Ambitious")]
+        s = self.slide("Tax revenue", f"Targets for {join_and(st)} appear ambitious, even with new measures" if st and self.speech else f"Targets for {join_and(st)} appear ambitious against the historical trend" if st else "Tax targets sit close to trend and nominal GDP growth",
                        SRC + f" Buoyancy = growth / nominal GDP growth ({ng * 100:.1f}%). Record = actual as % of BE, median of up to five years.", notes="receipts")
-        order = {"Stretch": 0, "Realistic": 1, "Conservative": 2}
+        order = {"Ambitious": 0, "Realistic": 1, "Conservative": 2}
         rows.sort(key=lambda x: (order.get(x["view"].split(",")[0], 3), -x["g_be"]))
         cell = lambda x: f"{x['vals'][2] / x['vals'][1] * 100:.0f}%" if x["vals"][1] and x["vals"][2] else "n/a"
         trim = (("The announcements justify part of the step-up: ", "Partly explained by "), (" The rest needs better compliance or faster growth.", ""), ("The announcements bring ", "The Speech brings "), ("; neither is large enough to change the call", ""))
@@ -412,7 +412,7 @@ class Deck:
             out.append(("trending-down", f"Largest miss in {self.P}", f"{w['label']} fell furthest short of plan, by Rs {inr(w['vals'][1] - w['vals'][2])} crore. A lower base makes this year's growth rate look higher than the task really is."))
         safe = [x["label"].replace(" (incl. RBI)", "") for x in self.heads(AN.KEYS + ["dividends_profits"]) if x["view"].startswith("Conservative")]
         if safe:
-            out.append(("circle-check", "Where there is a cushion", f"{join_and([safe[0]] + [lcf(a) for a in safe[1:3]])} {'is' if len(safe) == 1 else 'are'} set conservatively. Any gain there would offset part of a miss elsewhere."))
+            out.append(("circle-check", "Potential upside", f"{join_and([safe[0]] + [lcf(a) for a in safe[1:3]])} {'is' if len(safe) == 1 else 'are'} set conservatively. Any excess could offset part of a shortfall elsewhere."))
         K.cards(s, K.M, y, K.CW, K.BOTTOM - 0.74 - y, out, 3)
         K.strip(s, "Watch monthly collections from June: advance tax shows first whether income and corporation tax are on track, well before the revised estimates.", "What to track")
 
@@ -452,7 +452,7 @@ class Deck:
         css = d["centrally_sponsored_schemes"]
         if css.get("be") and css.get("re"):
             u = css["re"] / css["be"]
-            out.append(("gauge", "Delivery on schemes", f"Centrally sponsored schemes used {u * 100:.0f}% of their {self.P} budget. " + (f"This year's {(css.get('be_next') or 0) / css['re'] * 100 - 100:.0f}% rise therefore restores the earlier plan more than it adds to it." if u < 0.9 and (css.get("be_next") or 0) > css["re"] else "Money is reaching the programmes.")))
+            out.append(("gauge", "Delivery on schemes", f"Centrally sponsored schemes used {u * 100:.0f}% of their {self.P} budget. " + (f"This year's {(css.get('be_next') or 0) / css['re'] * 100 - 100:.0f}% rise therefore largely restores the earlier allocation." if u < 0.9 and (css.get("be_next") or 0) > css["re"] else "Utilisation has been broadly in line with the Budget.")))
         K.cards(s, K.M, K.TOP + 3.18, K.CW, 1.32, out, 4)
         fixed = (ip[0] + col("establishment", "be_next") + (x.get("be_next") or 0)) / tot[0] * 100
         K.strip(s, f"Interest, establishment costs and subsidies pre-commit about {fixed:.0f}% of the Budget. That is why the room for new policy is small and why scheme delivery matters more than headline allocations.")
@@ -507,7 +507,7 @@ class Deck:
         K.cards(s, K.M, K.TOP + 3.1, K.CW, 1.4, [p for p in pts if p[0] not in ("layers", "triangle-alert")], 3)
         named = [r for r in rows if r["key"] != "others"]
         gain = sum(r["pp"] >= 0.005 for r in named)
-        K.strip(s, f"Only {gain} of {len(named)} named items gain a share of the economy, although {sum((r['growth'] or 0) > 0 for r in named)} rise in rupees. Judge each allocation by its share of GDP, not by the rupee increase.")
+        K.strip(s, f"Only {gain} of {len(named)} named items gain a share of the economy, although {sum((r['growth'] or 0) > 0 for r in named)} rise in rupees. Share of GDP gives a clearer comparison than the rupee increase.")
 
     def capex(self):
         r = S.ratio(self.by_year, "capital_expenditure", "gdp")
@@ -534,7 +534,7 @@ class Deck:
             K.table(s, 7.0, K.TOP + 0.28, [2.733, 1.05, 1.05, 1.0], ["Head", self.BE, self.RE, "Growth"], [[n, inr(a), inr(b), _p(a / b - 1)] for n, a, b in rows], "Investment heads", height=2.7)
         g, re_, be, out = self.growth("capital_expenditure"), self.val("capital_expenditure", "re"), self.val("capital_expenditure", "be"), []
         if g is not None:
-            out.append(("hard-hat", "The plan", f"{_lc(self.val('capital_expenditure'))}, {abs(g) * 100:.1f}% {'more' if g >= 0 else 'less'} than {self.RE}." + (" Growing public investment ahead of the economy is a welcome choice." if self.ng and g > self.ng else "")))
+            out.append(("hard-hat", "The plan", f"{_lc(self.val('capital_expenditure'))}, {abs(g) * 100:.1f}% {'more' if g >= 0 else 'less'} than {self.RE}." + (" Public investment is growing faster than the economy." if self.ng and g > self.ng else "")))
         if re_ and be:
             out.append(("gauge", "Last year's delivery", f"{self.P} is revised {'down' if re_ < be else 'up'} by Rs {inr(abs(be - re_))} crore, to {re_ / be * 100:.0f}% of budget. " + ("Measured against last year's budget, growth is " + f"{(self.val('capital_expenditure') / be - 1) * 100:.1f}%." if re_ < be else "Projects are absorbing the money.")))
         ec, gr = self.val("effective_capex"), self.val("grants_capital_assets")
@@ -543,9 +543,9 @@ class Deck:
             out.append(("building-2", "Including grants", f"Effective capital expenditure is {_lc(ec)}, or {self.share('effective_capex') or 0:.1f}% of GDP." + (f" Grants to States for assets {_verb(g2)} {abs(g2) * 100:.0f}%, so results depend on how fast States spend." if g2 is not None else "")))
         a, z = self.ratio("capital_expenditure", "total_expenditure"), self.ratio("capital_expenditure", "total_expenditure", "re")
         if a and z:
-            out.append(("chart-pie", "Share of spending", f"Capital expenditure is {a:.1f}% of total expenditure, against {z:.1f}% in {self.RE}. " + ("The mix keeps improving." if a > z + 0.2 else "The mix is stable.")))
+            out.append(("chart-pie", "Share of spending", f"Capital expenditure is {a:.1f}% of total expenditure, against {z:.1f}% in {self.RE}. " + ("The capital share has risen." if a > z + 0.2 else "The mix is stable.")))
         K.cards(s, K.M, K.TOP + 3.08, K.CW, 1.42, out, 4)
-        K.strip(s, ("The fast build-up phase is over: capital expenditure now grows roughly with the economy. " if len(ys) > 3 and abs(cur - r[ys[-3]][0] * 100) < 0.2 else "Public investment is still gaining share in the economy. ") + "Private and State investment have to carry the next leg of growth.")
+        K.strip(s, ("Capital expenditure is now growing broadly in line with the economy. " if len(ys) > 3 and abs(cur - r[ys[-3]][0] * 100) < 0.2 else "Public investment is still rising as a share of GDP. ") + "Further growth in investment depends increasingly on the private sector and States.")
 
     def ministries(self):
         skip = re.compile(r"^(Interest Payments|Transfers to States|Repayment|Pensions|Defence Pensions)", re.I)
@@ -570,7 +570,7 @@ class Deck:
             slow = [m for m in big if m.get("be") and m["re"] < m["be"] * 0.75]
             if slow:
                 slow.sort(key=lambda m: m["re"] / m["be"])
-                out.append(("clock", f"Under-spenders in {self.P}", f"{join_and(clean(m['name']) for m in slow[:2])} used less than three-quarters of their budget. Their new allocations deserve a discount."))
+                out.append(("clock", f"Under-spenders in {self.P}", f"{join_and(clean(m['name']) for m in slow[:2])} used less than three-quarters of their budget. Their new allocations carry execution risk."))
         K.cards(s, K.M, K.TOP + 3.44, K.CW, 1.06, out, 4)
         te = self.val("total_expenditure")
         K.strip(s, f"The ten largest budgets take {sum(m['be_next'] for m in ms) / te * 100:.0f}% of total expenditure. Defence, transport, food and rural programmes set the direction; the rest changes the Budget only at the margin." if te else "The ten largest budgets set the direction of spending.")
@@ -598,7 +598,7 @@ class Deck:
                 K.table(s, x, K.TOP + 0.28, wd, ["Scheme", self.BE, self.RE, "Change"], [[a, inr(b["be_next"]), inr(b["re"]) if b["re"] else "New", diff(b)] for a, b in rows], head, size=11, height=2.8)
         out = []
         if m.get("be") and m["re"] < m["be"] * 0.8:
-            out.append(("refresh-cw", "Catch-up, not expansion", f"{name} used {m['re'] / m['be'] * 100:.0f}% of its {self.P} budget. This year's figure is {'back near' if m['be_next'] < m['be'] * 1.1 else 'above'} the earlier plan of Rs {inr(m['be'])} crore."))
+            out.append(("refresh-cw", "Recovery from a low base", f"{name} used {m['re'] / m['be'] * 100:.0f}% of its {self.P} budget. This year's figure is {'back near' if m['be_next'] < m['be'] * 1.1 else 'above'} the earlier plan of Rs {inr(m['be'])} crore."))
         fresh, total = self.first_time()
         if fresh:
             out.append(("rocket", "New or renamed lines", f"Schemes with no money in the last two years receive Rs {inr(total)} crore. {_cut(fresh[0]['name'], 60)} takes {fresh[0]['be_next'] / total * 100:.0f}% of it."))
@@ -607,7 +607,7 @@ class Deck:
             slow.sort(key=lambda t: t[1]["re"] / t[1]["be"])
             out.append(("clock", f"Weak spending in {self.P}", f"{join_and(_cut(n) for n, _ in slow[:2])} spent less than half of what was budgeted."))
         if dns:
-            out.append(("trending-down", "Where money is withdrawn", f"The {len(dns)} largest cuts release Rs {inr(sum(b['re'] - b['be_next'] for _, b in dns))} crore, led by {_cut(dns[0][0])}."))
+            out.append(("trending-down", "Largest reductions", f"The {len(dns)} largest cuts release Rs {inr(sum(b['re'] - b['be_next'] for _, b in dns))} crore, led by {_cut(dns[0][0])}."))
         K.cards(s, K.M, K.TOP + 3.16, K.CW, 1.34, out, 4)
         K.strip(s, "Much of the change is a reset after weak spending or a move from an old scheme to a new one. Compare with last year's budget as well as the revised estimate before calling it a new priority.")
 
@@ -634,10 +634,10 @@ class Deck:
         low = rows[-1]
         out = [("rocket", "Real expansion", f"Measured against last year's budget, {lcf(real['theme'])} {'gains' if real['be'] > real['pbe'] else 'does'} best, at {_p(real['be'] / real['pbe'] - 1, 0)}.") if real else None,
                ("coins", "Most new money", f"{add['theme']} adds Rs {inr(add['be'] - add['re'])} crore, the largest rupee increase of any theme."),
-               ("refresh-cw", "Catch-up after low spending", f"{' as well as '.join([catch[0]['theme']] + [lcf(r['theme']) for r in catch[1:2]])} spent under three-quarters of the {self.P} budget, so the high growth rate flatters the change.") if catch else None,
+               ("refresh-cw", "Catch-up after low spending", f"{' as well as '.join([catch[0]['theme']] + [lcf(r['theme']) for r in catch[1:2]])} spent under three-quarters of the {self.P} budget, so the high growth rate partly reflects a low base.") if catch else None,
                ("wheat" if low["theme"].startswith("Farms") else "trending-down", "Losing ground", f"The allocation for {lcf(low['theme'])} {_verb(low['growth'], 'grows', 'shrinks')} {abs(low['growth']) * 100:.1f}%, against {tg * 100:.1f}% for total spending" + (", so it probably falls after inflation." if low["growth"] < 0.03 else "."))]
         K.cards(s, K.M, K.TOP + 3.18, K.CW, 1.32, out, 4)
-        K.strip(s, f"{len(fast)} of {len(rows)} themes grow faster than total spending. The tilt is towards {' as well as '.join(lcf(r['theme']) for r in fast[:2])}." + (" Backing jobs, industry and cities is a sensible use of limited room." if re.search("Small firms|Manufacturing|Cities", " ".join(r["theme"] for r in fast[:3])) else "") if fast else "No theme grows faster than total spending; interest takes the room.")
+        K.strip(s, f"{len(fast)} of {len(rows)} themes grow faster than total spending. The tilt is towards {' as well as '.join(lcf(r['theme']) for r in fast[:2])}." + (" The emphasis is on jobs, industry and cities." if re.search("Small firms|Manufacturing|Cities", " ".join(r["theme"] for r in fast[:3])) else "") if fast else "No theme grows faster than total spending; interest takes the room.")
 
     ICON_FOR = [(r"electronic|semiconductor|data cent|digital|\bAI\b", "cpu"), (r"pharma|health|medic", "heart-pulse"), (r"carbon|green|climate|solar|bio-?gas", "leaf"), (r"container|\bport|maritime|\bship|shipping", "ship"), (r"SME|enterprise|entrepreneur|fund of funds|self-reliant", "store"),
                 (r"city|cities|urban|municipal", "building-2"), (r"\brail|corridor", "train-front"), (r"farm|agri|crop|rural|coconut|fish", "wheat"), (r"skill|education|school", "graduation-cap"), (r"textile|manufactur|industr", "factory"), (r"nuclear|\bpower|energy", "zap"),
@@ -664,7 +664,7 @@ class Deck:
             got = "" if a["be"] is None else f"Provided in {self.BE}: Rs {inr(a['be'])} crore. "
             text = got + re.sub(r" under this name; watch", "; watch", a["read"]) + ". " + a["text"]
             K.card(s, K.M + k * (w + gap), K.TOP + (i >= cols) * (h + gap), w, h, self.pic(a["name"] + " " + a["text"]), a["name"], text, f"Rs {inr(a['crore'])} crore" + (f" / {a['years']} yrs" if a["years"] else ""), share=(a["be"] or 0) / a["crore"])
-        K.strip(s, (self.funding() + " " if hit else "") + ("The direction is commendable, but the money arrives slowly: the demand boost this year is small and later Budgets decide delivery." if tot and prov / tot < 0.25 else "That gives the programmes a credible start." if tot else "The Speech leans on policy change more than on new spending."))
+        K.strip(s, (self.funding() + " " if hit else "") + ("First-year funding is limited, so the demand effect this year is small and delivery depends on later Budgets." if tot and prov / tot < 0.25 else "First-year funding supports an early start." if tot else "The Speech leans on policy change more than on new spending."))
 
     def delivery(self):
         if not self.speech:
@@ -676,7 +676,7 @@ class Deck:
             return
         ran = [k for k in kept if k["used"] is not None]
         used = sum(k["re"] for k in ran) / sum(k["be"] for k in ran) if ran else None
-        s = self.slide("Delivery", (f"Trackable {self.P} schemes used {used * 100:.0f}% of first-year money" + (", a caution for new launches" if used < 0.6 else ", a good record")) if used is not None else f"New scheme lines receive Rs {inr(total)} crore this year",
+        s = self.slide("Delivery", (f"Trackable {self.P} schemes used {used * 100:.0f}% of first-year money" + (", which suggests caution on new launches" if used < 0.6 else "")) if used is not None else f"New scheme lines receive Rs {inr(total)} crore this year",
                        "Source: Union Budget Speeches; Expenditure Profile, Statements 4A and 4B; staff analysis. Rs crore. Only schemes with their own line are shown.")
         half = (K.CW - 0.3) / 2
         if kept:
@@ -688,11 +688,11 @@ class Deck:
             K.table(s, x, K.TOP + 0.28, [half - 1.9, 0.95, 0.95], ["Scheme (new or renamed)", self.BE, "Share"], [[short(f["name"], 100), inr(f["be_next"]), f"{f['be_next'] / total * 100:.0f}%"] for f in fresh], "First-time schemes", size=11, height=2.6)
         long_ = next((re.sub(r"^.*?\bthe Budget proposes to (\w)", lambda m: m[1].upper(), x["text"]) for x in far), None)
         long_ = long_ if long_ and len(long_) < 170 else None
-        out = [("clock", "Certainty for investors", f"{len(far)} tax or duty measures have a stated life of five years or more, the longest until {far[0]['till'] or self.y + far[0]['years']}. Fixing rules this far ahead is a welcome step.") if far else None,
+        out = [("clock", "Certainty for investors", f"{len(far)} tax or duty measures have a stated life of five years or more, the longest until {far[0]['till'] or self.y + far[0]['years']}. Long-dated rules improve policy certainty.") if far else None,
                (self.pic(long_), "Longest commitment", long_) if long_ else None,
-               ("users", "Who has to deliver", f"About {d['shared'] / d['plans'] * 100:.0f}% of {d['plans']} spending and policy proposals name States, bidders or private partners. Results there hinge on their response.") if d["plans"] >= 10 else None,
+               ("users", "Implementation dependencies", f"About {d['shared'] / d['plans'] * 100:.0f}% of {d['plans']} spending and policy proposals name States, bidders or private partners. Outcomes depend on their participation.") if d["plans"] >= 10 else None,
                ("rocket", "New scheme money", f"Rs {inr(total)} crore goes to lines with no money in the last two years. {_cut(fresh[0]['name'], 60)} alone takes {fresh[0]['be_next'] / total * 100:.0f}%.") if fresh and not (long_ and d["panels"]) else None,
-               ("gavel", "Still to be decided", f"{join_and(d['panels'][:2])} will report later, so those reforms are intentions for now.") if d["panels"] else None]
+               ("gavel", "Pending decisions", f"{join_and(d['panels'][:2])} will report later, so details of those reforms are still awaited.") if d["panels"] else None]
         K.cards(s, K.M, K.TOP + 3.0, K.CW, 1.5, out, 4)
         K.strip(s, "Announcements move sentiment on the day. Earnings follow the money, and first-year money for new schemes has tended to be spent late." if used is not None and used < 0.6 else "Follow the scheme lines through the year: the revised estimates show which announcements turn into spending.")
 
@@ -722,7 +722,7 @@ class Deck:
             out.append(("scale", "New sharing formula", f"{a[0]} gains most in share, by {a[1]:.2f} points, and {z[0]} loses most, by {-z[1]:.2f}. State finances and bond spreads will adjust to this."))
         ln = t.get("special_assistance_loan") or {}
         if ln.get("be_next") and ln.get("re"):
-            out.append(("hard-hat", "Loans for investment", f"Interest-free loans {_verb(ln['be_next'] - ln['re'], 'rise', 'fall')} to Rs {inr(ln['be_next'])} crore. " + ("They reward States that build, which is a good use of central money." if ln["be_next"] > ln["re"] else "")))
+            out.append(("hard-hat", "Loans for investment", f"Interest-free loans {_verb(ln['be_next'] - ln['re'], 'rise', 'fall')} to Rs {inr(ln['be_next'])} crore. " + ("The higher allocation supports State capital spending." if ln["be_next"] > ln["re"] else "")))
         cs = t.get("css") or {}
         if cs.get("be") and cs.get("re") and cs["re"] < cs["be"] * 0.9:
             out.append(("gauge", "Slow scheme transfers", f"States drew {cs['re'] / cs['be'] * 100:.0f}% of scheme money budgeted in {self.P}. Matching funds and paperwork remain the bottleneck."))
@@ -775,7 +775,7 @@ class Deck:
             head = {"Supportive": "Against consensus, the Budget is mildly positive for government bonds", "Cautious": "Against consensus, the Budget is mildly negative for government bonds",
                     "Neutral": "The Budget lands close to what the bond market expected"}[label]
         else:
-            head = "Heavier supply is the main concern for government bonds" if len(neg) > len(pos) else "The borrowing plan reads well for government bonds" if len(pos) > len(neg) else "The borrowing plan is balanced for government bonds"
+            head = "Heavier supply is the main concern for government bonds" if len(neg) > len(pos) else "The borrowing plan is supportive for government bonds" if len(pos) > len(neg) else "The borrowing plan is balanced for government bonds"
         s = self.slide("Bond market", head, SRC + " Positive = supportive for government bonds. " + ("" if label != "Unscored" else "Signals compare with last year, not with market expectations."), notes="market_view")
         items = sorted(items, key=lambda t: {"negative": 0, "positive": 1}.get(t[2], 2))
         fin = AN.financing(self.detail)
@@ -790,10 +790,10 @@ class Deck:
             move = LM.bonds(self.live)
             out = [("chart-pie", "Funding mix", f"G-secs fund {nm[-1]:.0f}% of the deficit ({nm[-2]:.0f}% in {self.P})" + "".join(f", {n_} {v_[-1]:.0f}%" for n_, v_ in (("small savings", ss), ("T-bills", tb)) if abs(v_[-1]) > 0.5) + "." + (" T-bills return as a source, which adds to short-term supply." if tb[-1] > tb[-2] + 2 else ""))]
             if move:
-                out.append(("activity", "What bonds did", f"The 10-year benchmark price {_verb(move[1], 'rose', 'fell')} {abs(move[1]):.2f}% on {move[0]:%-d %b}, its first session after the Budget. " + ("That fits the concern over supply." if move[1] < 0 and len(neg) > len(pos) else "")))
+                out.append(("activity", "Bond market response", f"The 10-year benchmark price {_verb(move[1], 'rose', 'fell')} {abs(move[1]):.2f}% on {move[0]:%-d %b}, its first session after the Budget. " + ("This is consistent with supply concerns." if move[1] < 0 and len(neg) > len(pos) else "")))
             y = K.TOP + 3.04
             K.cards(s, 7.95, y, K.W - K.M - 7.95, 1.46, out, 2)
-        K.strip(s, (f"{len(neg)} of {len(items)} signals {'is' if len(neg) == 1 else 'are'} negative and {len(pos)} positive. ") + ("The deficit path is not the problem; the way it is financed is. Expect the market to ask for support through RBI purchases." if len(neg) > len(pos) and self.growth("fiscal_deficit") is not None else "Lower supply pressure gives the RBI more room to focus on inflation and growth."))
+        K.strip(s, (f"{len(neg)} of {len(items)} signals {'is' if len(neg) == 1 else 'are'} negative and {len(pos)} positive. ") + ("The pressure comes from the financing mix rather than the deficit path. The market is likely to look for support through RBI purchases." if len(neg) > len(pos) and self.growth("fiscal_deficit") is not None else "Lower supply pressure gives the RBI more room to focus on inflation and growth."))
 
     def action(self, para, limit=170):
         """The proposal in a Speech paragraph as a short instruction: 'Reduce TCS on ... to 2%'. None if no short, whole sentence exists."""
@@ -869,7 +869,7 @@ class Deck:
         shown = len(t.table.rows) - 1
         out = [("trending-up", "Who gains", f"{join_and(dict.fromkeys(c for r in rows[:shown] if r[1] == 'Positive' for c in r[3].split(', ')[:1]))} are closest to the supportive proposals.") if P_ else None,
                ("trending-down", "Who loses", f"{join_and(dict.fromkeys(c for r in rows[:shown] if r[1] == 'Negative' for c in r[3].split(', ')[:3]))} face higher costs or lower volumes.") if N_ else None,
-               ("eye", "Still open", "Proposals marked Watch depend on final rules from the Finance Bill, SEBI or the RBI. They matter for the medium term, not for this year's earnings.") if any(r[1] == "Watch" for r in rows[:shown]) else None]
+               ("eye", "Pending details", "Proposals marked Watch depend on final rules from the Finance Bill, SEBI or the RBI. They matter for the medium term, not for this year's earnings.") if any(r[1] == "Watch" for r in rows[:shown]) else None]
         if K.BOTTOM - 0.74 - y > 0.95:
             K.cards(s, K.M, y, K.CW, min(K.BOTTOM - 0.74 - y, 1.6), out, 3)
         K.strip(s, "Small changes in transaction costs matter most for exchanges and brokers, whose revenue moves with volumes. For everyone else the borrowing plan and growth outlook outweigh these proposals.")
@@ -909,7 +909,7 @@ class Deck:
             w1 = max(rest, key=lambda m: m[2])
             out.append(("rocket", "Leader after a week", f"{w1[0]}, up {w1[2]:.1f}% on its pre-Budget close." if w1[2] > 0 else f"{w1[0]} held up best, at {w1[2]:+.1f}%."))
         K.cards(s, 7.95, K.TOP, K.W - K.M - 7.95, 4.5, out, 2)
-        K.strip(s, "The quick turn suggests the first-day move said more about positioning and the surprise on transaction tax than about the Budget's effect on earnings." if wk is not None and wk * n50 < 0 and any(r["signal"] == "Negative" and "STT" in r["theme"] for r in self.mrows) else
+        K.strip(s, "The reversal suggests the first-day move reflected positioning and the transaction tax change more than the earnings outlook." if wk is not None and wk * n50 < 0 and any(r["signal"] == "Negative" and "STT" in r["theme"] for r in self.mrows) else
                 "One session is a noisy guide. Sector moves that last beyond a week are the ones that reflect the Budget.")
 
     def sector_view(self):
@@ -943,7 +943,7 @@ class Deck:
             table.append([x["sector"], x["signal"], f"{x['net']:+d}", p or "Several smaller measures in the Speech", ", ".join(x["core"][:3])] + ([f"{a:+.1f}%" if a is not None else "n/a", f"{b:+.1f}%" if b is not None else "n/a"] if live else []))
         w = [2.0, 0.85, 0.6, 4.55, 2.733, 0.8, 0.8] if live else [2.2, 0.95, 0.7, 5.0, 3.483]
         K.table(s, K.M, K.TOP, w, ["Sector", "Impact", "Score", "Main proposal", "Companies to follow"] + (["Day", "Week"] if live else []), table, "Sector read", size=10.5, left=(0, 3, 4), signal=1, height=4.52)
-        K.strip(s, "Support is broad but shallow: many sectors get a scheme or a duty change, few get enough money to move earnings this year. The clearest link to earnings is where orders follow funded lines such as roads, railways and defence.")
+        K.strip(s, "Support is spread widely: many sectors receive a scheme or a duty change, but few allocations are large enough to affect earnings this year. The clearest link to earnings is where orders follow funded lines such as roads, railways and defence.")
 
     def watch(self):
         cards, b = [], self.borrow()
@@ -967,13 +967,13 @@ class Deck:
         if len(cards) < 3:
             return
         cards = cards[:6]
-        s = self.slide("Risks and triggers", f"{['Three', 'Four', 'Five', 'Six'][len(cards) - 3]} things will decide whether the {self.C} numbers hold", SRC + " Scenarios assume no offsetting change in spending.", notes="what_to_watch")
+        s = self.slide("Risks and triggers", f"{['Three', 'Four', 'Five', 'Six'][len(cards) - 3]} factors will determine delivery of the {self.C} estimates", SRC + " Scenarios assume no offsetting change in spending.", notes="what_to_watch")
         rows = []
         if tx and gd and fd:
             row = lambda n, f, g=gd: [n, inr(round(f - fd, -2)), f"{f / g * 100:.2f}%", f"{f / g * 100 - fd / gd * 100:+.2f}"]
             rows = [row("Net tax revenue 1% short", fd + tx * 0.01), row("Net tax revenue 3% short", fd + tx * 0.03)]
             if gap_:
-                rows.append(row("Stretched heads grow at their recent median", fd + gap_))
+                rows.append(row("Ambitious heads grow at their recent median", fd + gap_))
             if dv and dr:
                 rows.append(row("Asset sales repeat last year's figure", fd + max(dv - dr, 0)))
             rows.append(row("Nominal GDP 1% lower, deficit in rupees unchanged", fd, gd * 0.99))
@@ -982,7 +982,7 @@ class Deck:
             y = K.TOP + 2.67
             K.heading(s, K.M, y, 8, f"Sensitivity of the {self.C} deficit")
             K.table(s, K.M, y + 0.28, [6.333, 2.2, 2.0, 1.8], ["Scenario", "Extra borrowing, Rs crore", "Deficit, % of GDP", "Change, points"], rows, "Scenarios", size=11, height=1.58)
-        K.strip(s, ("Weak taxes alone could break the plan, and would force" if gap_ and gd and gap_ / gd > 0.005 else "None of these alone breaks the plan. Two or three together would force") + " a choice between slower capital spending and more borrowing, and past practice points to spending cuts first.")
+        K.strip(s, ("A tax shortfall alone would put the target at risk and require" if gap_ and gd and gap_ / gd > 0.005 else "No single factor puts the target at risk. Two or three together would require") + " a choice between slower capital spending and more borrowing, and past practice points to spending cuts first.")
 
     def history(self):
         keys = [("Fiscal deficit", "fiscal_deficit"), ("Revenue deficit", "revenue_deficit"), ("Primary deficit", "primary_deficit"), ("Revenue receipts", "revenue_receipts"), ("Net tax revenue", "tax_revenue_net"), ("Non-tax revenue", "non_tax_revenue"),

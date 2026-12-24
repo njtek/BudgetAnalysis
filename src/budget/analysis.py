@@ -149,8 +149,8 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
         a, b = ip["be_next"] / rr["be_next"] * 100, ip["re"] / rr["re"] * 100
         out.append(("Interest burden", f"Interest takes {a:.1f}% of revenue receipts (RE: {b:.1f}%).", "negative" if a > b + 0.3 else "positive" if a < b - 0.3 else "neutral"))
     if rev:
-        st = [x for x in rev["rows"] if x["verdict"] == "Stretch" and x["key"] in KEYS + ["net_tax_revenue"]]
-        out.append(("Revenue assumptions", ("Stretch assumptions in " + ", ".join(x["label"][:1].lower() + x["label"][1:] if x["label"][1:2].islower() else x["label"] for x in st) + " raise the risk of a shortfall and extra borrowing.") if st else "No tax head looks stretched, so slippage risk is limited.", "negative" if st else "positive"))
+        st = [x for x in rev["rows"] if x["verdict"] == "Ambitious" and x["key"] in KEYS + ["net_tax_revenue"]]
+        out.append(("Revenue assumptions", ("Ambitious assumptions in " + ", ".join(x["label"][:1].lower() + x["label"][1:] if x["label"][1:2].islower() else x["label"] for x in st) + " raise the risk of a shortfall and extra borrowing.") if st else "No tax head appears ambitious, so the risk of slippage is limited.", "negative" if st else "positive"))
     out = [t if len(t) == 4 else (*t, "last year") for t in out]
     sign = {"positive": 1, "negative": -1}
     if surprise:
@@ -254,22 +254,22 @@ def judge(x, found, ng, prev_found=()):
     if ends and x["vals"][2] > ends:
         like = x["vals"][3] / (x["vals"][2] - ends) - 1
         x["like"] = like
-        view = "Conservative" if like < ng * 0.75 else "Realistic" if like <= ng * 1.15 else "Stretch"
-        return view, (f"The fall is a change of scope: the compensation cess of Rs {inr(ends)} crore drops out. Like for like, GST grows {like * 100:.1f}%, "
-                      + ("below nominal GDP growth, so the target is cautious." if view == "Conservative" else "in line with the economy." if view == "Realistic" else "faster than the economy."))
-    if v == "Stretch":
+        view = "Conservative" if like < ng * 0.75 else "Realistic" if like <= ng * 1.15 else "Ambitious"
+        return view, (f"The decline reflects a change in coverage, as compensation cess of Rs {inr(ends)} crore is no longer included. Like for like, GST grows {like * 100:.1f}%, "
+                      + ("below nominal GDP growth, so the target is conservative." if view == "Conservative" else "in line with the economy." if view == "Realistic" else "faster than the economy."))
+    if v == "Ambitious":
         if sum(f["effect"] for f in found) > 0:
-            return "Stretch, part explained", (f"The announcements justify part of the step-up: {say(ups)}." + (f" Against that stands {say(downs)}." if downs else "")
+            return "Ambitious, part explained", (f"The announcements justify part of the step-up: {say(ups)}." + (f" Against that stands {say(downs)}." if downs else "")
                                                + " The rest needs better compliance or faster growth.")
         if ups:
-            return "Stretch", f"The announcements pull both ways, with {say(ups)} on one side and {say(downs)} on the other, so they do not justify growth this far above the record."
+            return "Ambitious", f"The announcements pull both ways, with {say(ups)} on one side and {say(downs)} on the other, and do not fully account for growth this far above the historical trend."
         if downs:
-            return "Stretch", f"The announcements make the target harder, not easier: they include {say(downs)}. Growth and compliance have to do all the work."
-        return "Stretch", "No announcement in the Budget explains the step-up, so it rests on growth and compliance."
+            return "Ambitious", f"The announcements add to the challenge: they include {say(downs)}. The target therefore relies on growth and compliance."
+        return "Ambitious", "No announcement in the Budget explains the step-up, so it rests on growth and compliance."
     if v == "Conservative":
         if downs:
-            return "Conservative, explained", f"The low figure reflects policy: {say(downs)}. It is less of a cushion than it looks."
-        return v, ("No announcement explains the low figure, so there is a genuine cushion" + (f", helped by {say(ups)}." if ups else "."))
+            return "Conservative, explained", f"The low figure reflects policy: {say(downs)}. The headroom is therefore smaller than the headline figure suggests."
+        return v, ("No announcement explains the low figure, which suggests some headroom" + (f", helped by {say(ups)}." if ups else "."))
     tail = []
     if ups:
         tail.append(f"a gain from {say(ups)}")
@@ -312,15 +312,15 @@ def revenue(year, detail, details, speech=None):
         hg = median(grow[-5:]) if grow else None
         hg_n = len(grow[-5:])
         if k == "disinvestment_misc_capital":
-            verdict = "Stretch" if nx > re_ * 1.5 or (hit is not None and hit < 0.8 and nx > re_) else "Realistic"
+            verdict = "Ambitious" if nx > re_ * 1.5 or (hit is not None and hit < 0.8 and nx > re_) else "Realistic"
         elif g_be is None:
             verdict = "n/a"
         else:
             hi = max(ng * 1.15, (hg + 0.03) if hg is not None else 0)
             lo = min(ng * 0.75, (hg - 0.03) if hg is not None else 1)
-            verdict = "Stretch" if g_be > hi else "Conservative" if g_be < lo else "Realistic"
+            verdict = "Ambitious" if g_be > hi else "Conservative" if g_be < lo else "Realistic"
             if verdict == "Realistic" and hit is not None and hit < 0.96 and bu and bu > 1.0:
-                verdict = "Stretch"
+                verdict = "Ambitious"
         why = f"Budgeted growth of {g_be * 100:.1f}% compares with nominal GDP growth of {ng * 100:.1f}%" + (f" (buoyancy {bu:.2f})." if bu is not None else ".")
         if hg is not None and hit is not None:
             why += (f" Over the last {hg_n} years collections grew a median {hg * 100:.1f}% a year and came in at {hit * 100:.0f}% of the Budget Estimate"

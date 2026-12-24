@@ -70,4 +70,4 @@ def names_for(row) -> tuple[str, str]:
         return core, opp or "-"
     if row["signal"] == "Negative":
         return opp or "-", core
-    return (f"Could go either way: {core}" if core else "-"), "-"
+    return (f"Impact unclear: {core}" if core else "-"), "-"

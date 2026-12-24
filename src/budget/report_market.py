@@ -209,9 +209,9 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         avg = (ser[pk][0] * 100 - prv) / yrs_n
         step = prv - cur
         slow = step < avg * 0.6
-        headline(doc, f"The deficit narrows {step:.1f} pp to {cur:.1f}% of GDP, " + (f"well short of the {avg:.1f} pp a year cut since {fy(pk)}" if slow else f"in step with the {avg:.1f} pp a year cut since {fy(pk)}"))
+        headline(doc, f"The deficit narrows {step:.1f} pp to {cur:.1f}% of GDP, " + (f"below the average annual reduction of {avg:.1f} pp since {fy(pk)}" if slow else f"in line with the average annual reduction of {avg:.1f} pp since {fy(pk)}"))
         para(doc, f"The ratio has fallen from {ser[pk][0] * 100:.1f}% in {fy(pk)} to {cur:.1f}% in {C}. " +
-             ("With the pace of consolidation slowing, **the plan leans on revenue growth**, which the revenue section tests." if slow else "Consolidation stays on track."))
+             ("As the pace of consolidation slows, **delivery depends more on revenue growth**; the revenue section assesses these assumptions." if slow else "The consolidation path is broadly maintained."))
     add_table(doc, parsed, year, SECTIONS["fiscal"], gdp_rows=bool(g), title="Deficit measures")
     if has_gdp and ser:
         ys = sorted(ser)[-14:]
@@ -228,26 +228,26 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         spend = sum(v for k, v in drv if k in ("Interest payments", "Capital expenditure", "Other revenue spending"))
         txt = f"The deficit {'narrows' if tot < 0 else 'widens'} by {abs(tot):.2f} pp of GDP. "
         if down:
-            txt += f"{join_and([down[0][0]] + [lcf(k) for k, _ in down[1:3]])} do{'es' if len(down[:3]) == 1 else ''} the narrowing ({', '.join(f'{v:+.2f}' for _, v in down[:3])} pp). "
+            txt += f"{join_and([down[0][0]] + [lcf(k) for k, _ in down[1:3]])} drive{'s' if len(down[:3]) == 1 else ''} the reduction ({', '.join(f'{v:+.2f}' for _, v in down[:3])} pp). "
         if up:
-            txt += f"{join_and([up[0][0]] + [lcf(k) for k, _ in up[1:3]])} push{'es' if len(up[:3]) == 1 else ''} the other way ({', '.join(f'{v:+.2f}' for _, v in up[:3])} pp)."
+            txt += f"{join_and([up[0][0]] + [lcf(k) for k, _ in up[1:3]])} partly offset{'s' if len(up[:3]) == 1 else ''} it ({', '.join(f'{v:+.2f}' for _, v in up[:3])} pp)."
         para(doc, txt)
         if tot < 0 and spend < 0:
             cap = next(v for k, v in drv if k == "Capital expenditure")
-            bullet(doc, "**Spending restraint, not optimistic revenue, carries the adjustment**" + (", and capital expenditure is spared. That is good-quality consolidation and deserves credit." if cap > -0.03 else ", though capital expenditure bears part of it."), lead="Quality.")
+            bullet(doc, "**The adjustment comes mainly from expenditure restraint rather than higher revenue**" + (", with capital expenditure largely protected." if cap > -0.03 else ", with capital expenditure absorbing part of it."), lead="Quality.")
         sale = next(v for k, v in drv if k.startswith("Asset sales"))
         if sale < -0.05:
-            bullet(doc, f"Asset sales and loan recoveries contribute {-sale:.2f} pp, {'more than the whole improvement' if -sale > -tot > 0 else 'a sizeable part'}. That is the least certain line in the arithmetic.", lead="Weak spot.")
+            bullet(doc, f"Asset sales and loan recoveries contribute {-sale:.2f} pp, {'more than the whole improvement' if -sale > -tot > 0 else 'a sizeable part'}. These receipts carry the most uncertainty.", lead="Key risk.")
         _img(doc, charts.contributions(drv, f"Change in the deficit by component, RE-{P} to BE-{C} (pp of GDP)", "Source: Union Budget documents; staff calculations. Bars to the left narrow the deficit."))
     doc.add_heading("Deficit composition", 2)
     cx = it.get("capital_expenditure", {})
     if fd.get("be_next") and rd_.get("be_next") and fd.get("re") and rd_.get("re") and cx.get("be_next"):
         a, b = rd_["be_next"] / fd["be_next"] * 100, rd_["re"] / fd["re"] * 100
-        txt = (f"{a:.0f}% of {C} borrowing still funds revenue spending ({b:.0f}% in {P}), and capex takes {cx['be_next'] / fd['be_next'] * 100:.0f}%.")
+        txt = (f"{a:.0f}% of {C} borrowing funds revenue spending ({b:.0f}% in {P}), and capex takes {cx['be_next'] / fd['be_next'] * 100:.0f}%.")
         ip, nom = it.get("interest_payments", {}), AN.ngdp(year)[0]
         if ip.get("be_next") and ip.get("re") and nom:
             gi = ip["be_next"] / ip["re"] - 1
-            txt += f" Interest payments grow {gi * 100:.1f}% against nominal GDP growth of {nom * 100:.1f}%, " + ("so **the interest bill keeps outrunning the economy**." if gi > nom else "so the burden eases slightly.")
+            txt += f" Interest payments grow {gi * 100:.1f}% against nominal GDP growth of {nom * 100:.1f}%, " + ("so **interest payments continue to grow faster than the economy**." if gi > nom else "so the interest burden eases marginally.")
         para(doc, txt)
     rows_ = []
 
@@ -342,7 +342,7 @@ def financing(doc, year, parsed, detail, rev, extras, secs, bonds=None, market=N
         txt = ("No consensus figures were supplied, so the table measures the Budget against last year's plan rather than against market expectations. "
                "Treat the signals as direction, not as a view on yields.")
         if neg:
-            txt += f" On that basis **supply is the soft spot**: {join_and(neg[:4])} all point to heavier issuance."
+            txt += f" On that basis **supply is the principal risk**: {join_and(neg[:4])} all point to higher issuance."
         if pos:
             txt += f" {join_and(pos[:2]).capitalize()} offsets part of it."
     from . import live_market as LM
@@ -366,7 +366,7 @@ def financing(doc, year, parsed, detail, rev, extras, secs, bonds=None, market=N
         if cmp_:
             txt += f" That is {' and '.join(cmp_)}."
         if wk["prev"] and wk["prev_be"]:
-            txt += (f" {P} supply came in below plan, so **the step-up the market faces is larger than the two Budgets suggest**." if wk["prev"] < wk["prev_be"] * 0.98 and wk["cur"] > wk["prev"]
+            txt += (f" {P} supply came in below plan, so **the effective increase in supply is larger than the Budget Estimates imply**." if wk["prev"] < wk["prev_be"] * 0.98 and wk["cur"] > wk["prev"]
                     else f" {P} supply overran its plan, so this year's figure carries some upside risk too." if wk["prev"] > wk["prev_be"] * 1.02 else "")
         bullet(doc, txt, lead="Weekly supply.")
         lines = [(f"BE-{C}", wk["cur"]), (f"{'Actual' if 'actually' in kind else 'RE'}-{P}", wk["prev"]), (f"BE-{P}", wk["prev_be"])]
@@ -410,11 +410,11 @@ def revenue(doc, year, parsed, detail, rev, secs, by_year=None):
     doc.add_heading("Revenue: Analysis", 1)
     rows = rev["rows"]
     tax = [x for x in rows if x["key"] in AN.KEYS]
-    st = [x["label"] for x in rows if x["view"].startswith("Stretch") and x["key"] in AN.KEYS]
+    st = [x["label"] for x in rows if x["view"].startswith("Ambitious") and x["key"] in AN.KEYS]
     cons = [x["label"] for x in rows if x["view"].startswith("Conservative") and x["key"] in AN.KEYS]
     if st or cons:
-        why = [x["label"] for x in rows if x["view"] == "Stretch, part explained" and x["key"] in AN.KEYS]
-        headline(doc, (f"{join_and([st[0]] + [lcf(s) for s in st[1:]])} look{'s' if len(st) == 1 else ''} stretched" + (", though announcements explain part of it" if why == st else "") if st else "") + ("; " if st and cons else "") +
+        why = [x["label"] for x in rows if x["view"] == "Ambitious, part explained" and x["key"] in AN.KEYS]
+        headline(doc, (f"{join_and([st[0]] + [lcf(s) for s in st[1:]])} appear{'s' if len(st) == 1 else ''} ambitious" + (", though announcements explain part of it" if why == st else "") if st else "") + ("; " if st and cons else "") +
                  (f"{join_and(cons)} {'is' if len(cons) == 1 else 'are'} set conservatively" if cons else ""))
     else:
         headline(doc, "Tax assumptions sit close to trend and nominal GDP growth")
@@ -450,7 +450,7 @@ def revenue(doc, year, parsed, detail, rev, secs, by_year=None):
                 widths=[84, 44, 220, 76, 86], left_cols=(0, 2), sig_cols=(3, 4), title="Announcements and budgeted growth by tax",
                 src="Source: Union Budget Speech, Part B; Receipt Budget; staff analysis. The Budget does not publish a revenue estimate for each measure, so direction is shown, not size.")
         pts = [x for x in tax + [y for y in rows if y["key"] == "net_tax_revenue"] if x["g_be"] is not None]
-        cmap = {"Stretch": "C55A11", "Realistic": "2F56B0", "Conservative": "5B9BD5", "n/a": "8C96A3"}
+        cmap = {"Ambitious": "C55A11", "Realistic": "2F56B0", "Conservative": "5B9BD5", "n/a": "8C96A3"}
         _img(doc, charts.growth_vs_gdp([x["label"] for x in pts], [x["g_be"] for x in pts], [cmap[x["verdict"]] for x in pts], ng, f"Budgeted growth, {over}"))
         hits = [x for x in pts if x["hit"]]
         if hits:
@@ -472,7 +472,7 @@ def revenue(doc, year, parsed, detail, rev, secs, by_year=None):
         out = [[x["label"], _lcn(x["vals"][2]), _lcn(x["vals"][3]), _p(x["g_be"]), f"{x['hit'] * 100:.0f}% ({x['hit_n']} yrs)" if x["hit"] else "n/a", x["view"]] for x in nt]
         tbl(doc, ["Rs lakh crore", f"RE-{P}", f"BE-{C}", f"Growth, {over}", "Actual as % of BE, median", "View"], out, widths=[146, 50, 50, 70, 78, 72], sig_cols=(5,),
             title="Non-tax and capital receipts", src="Source: Union Budget documents (Receipt Budget abstracts).")
-    stx = [x for x in rows if x["verdict"] == "Stretch" and x["key"] in AN.KEYS + ["dividends_profits", "disinvestment_misc_capital"]]
+    stx = [x for x in rows if x["verdict"] == "Ambitious" and x["key"] in AN.KEYS + ["dividends_profits", "disinvestment_misc_capital"]]
     if stx:
         short = 0
         for x in stx:
@@ -490,10 +490,10 @@ def revenue(doc, year, parsed, detail, rev, secs, by_year=None):
 
 def _comment(x, ng):
     k = x["key"]
-    if x["verdict"] == "Stretch":
-        return "The target asks for more than the economy or the head's own record has delivered; monthly collections are the early signal."
+    if x["verdict"] == "Ambitious":
+        return "The target exceeds both nominal GDP growth and the historical trend for this head; monthly collections are the early indicator."
     if x["verdict"] == "Conservative":
-        return "There is room to beat the target if activity holds."
+        return "Collections could exceed the estimate if activity holds."
     if k == "gst":
         return "The phase-out of the compensation cess and rate changes complicate the comparison."
     return "Target and trend are in line."
@@ -510,14 +510,14 @@ def spending_intro(doc, year, parsed):
             C, P = fy(year), fy(year - 1)
             sh = lambda x, c: x[c] / g[c] * 100
             free = lambda c: te[c] - ip[c]
-            bullet(doc, f"The State's footprint {'shrinks' if sh(te, 'be_next') < sh(te, 're') else 'grows'}: total spending is {sh(te, 'be_next'):.1f}% of GDP against {sh(te, 're'):.1f}% in RE-{P}. "
+            bullet(doc, f"Expenditure relative to GDP {'declines' if sh(te, 'be_next') < sh(te, 're') else 'rises'}: total spending is {sh(te, 'be_next'):.1f}% of GDP against {sh(te, 're'):.1f}% in RE-{P}. "
                    f"Capital expenditure is {sh(cx, 'be_next'):.2f}% against {sh(cx, 're'):.2f}%.", lead="Size.")
             bullet(doc, f"Interest takes Rs {ip['be_next'] / te['be_next'] * 100:.0f} of every Rs 100 spent. After interest, {cx['be_next'] / free('be_next') * 100:.0f}% of what remains goes to capital expenditure ({cx['re'] / free('re') * 100:.0f}% in RE-{P})"
-                   + (", so **discretionary money is tilting towards assets**, a welcome shift." if cx["be_next"] / free("be_next") > cx["re"] / free("re") + 0.002 else "."), lead="Mix.")
+                   + (", indicating **a shift in discretionary spending towards capital assets**." if cx["be_next"] / free("be_next") > cx["re"] / free("re") + 0.002 else "."), lead="Mix.")
             if cx.get("be"):
                 miss = cx["re"] / cx["be"] - 1
                 bullet(doc, f"{P} capital expenditure was revised {'down' if miss < 0 else 'up'} {abs(miss) * 100:.1f}% from its Budget level" +
-                       (f", so **the {C} target needs growth of {gc * 100:.1f}% on a base that already slipped**." if miss < -0.01 else f", which makes the {C} target of {gc * 100:.1f}% growth credible."), lead="Delivery.")
+                       (f", so **the {C} target needs growth of {gc * 100:.1f}% on a base that fell short of Budget**." if miss < -0.01 else f", which supports the {C} target of {gc * 100:.1f}% growth."), lead="Delivery.")
 
 
 # ------------------------------------------------------------------ market announcements and sectors
@@ -543,10 +543,10 @@ def announcements(doc, year, rows, label=None, score=0, speech=True, live=None):
     for t, sig, idx, m, rel in sorted(said, key=lambda x: -abs(x[4]))[:3]:
         agree = (sig == "Positive") == (rel > 0)
         bullet(doc, f"{idx} moved {m:+.1f}% on the day, **{abs(rel):.1f} points {'better' if rel > 0 else 'worse'} than the Nifty 50**. "
-               + ("The market read the proposal the same way we do." if agree else "The market did not reward it straight away, which suggests other news or doubts about the detail weighed more."), lead=f"{t}.")
+               + ("The market response was consistent with this assessment." if agree else "The initial market response did not follow, which suggests other news or implementation questions carried more weight."), lead=f"{t}.")
     if easing:
         good = next(r for r in sorted(rows, key=lambda r: -r["score"]) if r["signal"] == "Positive")
-        bullet(doc, f"{len(easing)} of the {len(set(r['theme'] for r in rows))} market themes in the Speech move in investors' favour. The steps on {lcf(good['theme'])} deserve credit: they are specific, and they carry numbers." if good["score"]
+        bullet(doc, f"{len(easing)} of the {len(set(r['theme'] for r in rows))} market themes in the Speech move in investors' favour. The measures on {lcf(good['theme'])} are specific and quantified." if good["score"]
                else f"{len(easing)} of the {len(set(r['theme'] for r in rows))} market themes in the Speech move in investors' favour, a constructive signal.", lead="Balance.")
     out = []
     for r in sorted(rows, key=lambda r: (r["segment"], r["theme"])):
@@ -574,9 +574,9 @@ def sector_table(doc, sect, live=None):
         same = [s for s in ordered if s["signal"] == "Positive" and rel[s["sector"]] and rel[s["sector"]] > 0.3]
         off = [s for s in ordered if s["signal"] == "Positive" and rel[s["sector"]] and rel[s["sector"]] < -0.3]
         if same or off:
-            bullet(doc, " ".join(x for x in (f"Prices agreed on {join_and(lcf(s['sector']) for s in same[:4])}, which beat the Nifty 50 on the day." if same else "",
+            bullet(doc, " ".join(x for x in (f"Price performance was consistent for {join_and(lcf(s['sector']) for s in same[:4])}, which beat the Nifty 50 on the day." if same else "",
                                              f"They did not on {join_and(lcf(s['sector']) for s in sorted(off, key=lambda s: rel[s['sector']])[:4])}, where supportive wording met selling." if off else "") if x)
-                   + " A gap between policy support and price is where a closer look pays.", lead="Words against prices.")
+                   + " Divergence between policy support and price performance merits further analysis.", lead="Policy and price performance.")
     out = []
     for s in ordered:
         if s["signal"] == "Neutral" and s["mentions"] < 2:
