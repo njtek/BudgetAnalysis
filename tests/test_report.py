@@ -43,9 +43,9 @@ def test_report_docx():
     com = {"sections": {"executive_summary": "- one\n- two", "market_view": "View"}, "warnings": []}
     doc = report.build(2025, PARSED, com, {2024: PARSED, 2025: PARSED}, {"Nifty": 25000})
     d = Document(io.BytesIO(report.to_bytes(doc)))
-    assert d.styles["Normal"].font.name == "Arial" and d.styles["Normal"].font.size.pt == 10
+    assert d.styles["Normal"].font.name == "Calibri" and d.styles["Normal"].font.size.pt == 11
     heads = [p.text for p in d.paragraphs if p.style.name == "Heading 1"]
-    assert "Executive summary" in heads and "Market view" in heads
+    assert "Executive Summary" in heads and "Market View" in heads
     assert len(d.tables) >= 5 and len(d.inline_shapes) >= 3
 
 
@@ -70,3 +70,27 @@ def test_commentary_bullets():
     d = Document()
     report.add_text(d, "Deficit narrows. Capex rises.\nQ: Credible?\nA: Yes. Mostly.")
     assert all(p.style.name == "List Bullet" for p in d.paragraphs) and len(d.paragraphs) == 5
+
+
+def test_report_font_brand_and_page_numbers():
+    import re
+    import zipfile
+    com = {"sections": {"executive_summary": "- one"}, "warnings": []}
+    z = zipfile.ZipFile(io.BytesIO(report.to_bytes(report.build(2025, PARSED, com, {2024: PARSED, 2025: PARSED}))))
+    xml = {n: z.read(n).decode() for n in z.namelist() if n.endswith(".xml")}
+    assert not [n for n, x in xml.items() if n.startswith("word/") and "Arial" in x and "theme" not in n and "fontTable" not in n]
+    feet = [x for n, x in xml.items() if n.startswith("word/footer")]
+    assert len(feet) >= 2 and all(" PAGE " in x and " NUMPAGES " in x for x in feet)  # cover and later pages
+    body = xml["word/document.xml"]
+    assert "Brand logo" in body and "[Your brand name]" in body
+    assert any("Brand name" in x for n, x in xml.items() if n.startswith("word/header"))
+    assert "<Company>[Your brand name]</Company>" in xml["docProps/app.xml"]
+    links, marks = set(re.findall(r'w:anchor="(\w+)"', body)), set(re.findall(r'<w:bookmarkStart[^>]*w:name="(\w+)"', body))
+    assert links and links <= marks
+
+
+def test_number_and_name_helpers():
+    from budget import norm
+    assert norm.num(1574431) == "15,74,431" and norm.num(-100503) == "(1,00,503)" and norm.num(None) == "n/a"
+    assert norm.signed(-0.001) == "0.00" and norm.signed(0.04) == "+0.04"
+    assert norm.short("Aircraft and Aero Engines CENTRAL SECTOR SCHEMES") == "Aircraft and Aero Engines"

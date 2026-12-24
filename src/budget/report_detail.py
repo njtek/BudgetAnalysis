@@ -10,6 +10,7 @@ from docx.shared import Pt, RGBColor
 _LEAD = re.compile(r"^[\d.]+\s*")
 from . import analyst, charts, design
 from . import norm as NC
+from .analyst import inr
 from .norm import gdp_cols, gdp_years
 from .metrics import fy
 from .report import _shade, add_image
@@ -64,11 +65,11 @@ def table(doc, heads, rows_, size=10, widths=None, title=None, src=None, strong=
 
 
 def _n(v):
-    return "n/a" if v is None else f"{v:,.0f}" if v >= 0 else f"({-v:,.0f})"
+    return NC.num(v)
 
 
 def _g(cur, base):
-    return "n/a" if not base or cur is None else f"{(cur / base - 1) * 100:+.1f}%"
+    return "n/a" if not base or cur is None else f"{NC.signed((cur / base - 1) * 100, 1)}%"
 
 
 def _cols(year):
@@ -148,7 +149,7 @@ def spending_mix(doc, year, detail, gdp=None):
             ("finance_commission_transfers", "Finance Commission transfers"), ("other_transfers", "Other transfers")]
     if not s or "total_through_budget" not in s:
         return
-    doc.add_heading("Expenditure Composition", 2)
+    doc.add_heading("Expenditure composition", 2)
     cols = ["actual", "be", "re", "be_next"]
     add_image(doc, charts.stacked(_cols(year), {l: [s[k][c] for c in cols] for k, l in keys if k in s},
                                   "Expenditure composition", gdp=NC.gdp_cols(year)))
@@ -173,11 +174,11 @@ def ministries(doc, year, detail, n=15, gdp=None):
     if not m:
         return
     m = sorted(m, key=lambda x: -x["be_next"])
-    doc.add_heading("Allocations by Ministry", 2)
+    doc.add_heading("Allocations by ministry", 2)
     add_image(doc, charts.hbar([(x["name"], x["be_next"]) for x in m], f"Largest allocations, BE-{fy(year)}", n=n))
     g4 = NC.gdp_cols(year)
     table(doc, ["Ministry / department"] + _cols(year) + [f"BE-{fy(year)} over RE-{fy(year-1)}"] + _gh(year, g4),
-          [[x["name"][:50]] + [_n(x[c]) for c in ("actual", "be", "re", "be_next")] + [_g(x["be_next"], x["re"])] + (NC.cells([x[c] for c in ("actual", "be", "re", "be_next")], g4) if g4 else [])
+          [[NC.short(x["name"])] + [_n(x[c]) for c in ("actual", "be", "re", "be_next")] + [_g(x["be_next"], x["re"])] + (NC.cells([x[c] for c in ("actual", "be", "re", "be_next")], g4) if g4 else [])
            for x in m[:n]], title="Ministry allocations, Rs crore")
     movers = sorted([x for x in m if x["re"] and x["re"] > 2000], key=lambda x: x["be_next"] / x["re"])
     if movers:
@@ -188,15 +189,15 @@ def ministries(doc, year, detail, n=15, gdp=None):
 
 
 def schemes(doc, year, detail, n=12):
-    for key, title, src, head in (("css", "Largest centrally sponsored schemes", "Statement 4A", "Largest Centrally Sponsored Schemes"),
-                                  ("cs_schemes", "Largest central sector schemes", "Statement 4B", "Largest Expenditure Segments")):
+    for key, title, src, head in (("css", "Largest centrally sponsored schemes", "Statement 4A", "Largest centrally sponsored schemes"),
+                                  ("cs_schemes", "Largest central sector schemes", "Statement 4B", "Largest expenditure segments")):
         sc = sorted([x for x in detail.get(key) or [] if x.get("be_next")], key=lambda x: -x["be_next"])
         if not sc:
             continue
         doc.add_heading(head, 2)
         g4 = NC.gdp_cols(year)
         table(doc, ["Scheme"] + _cols(year) + [f"BE-{fy(year)} over RE-{fy(year-1)}"] + _gh(year, g4),
-              [[x["name"][:60]] + [_n(x[c]) for c in ("actual", "be", "re", "be_next")] + [_g(x["be_next"], x["re"])] + (NC.cells([x[c] for c in ("actual", "be", "re", "be_next")], g4) if g4 else []) for x in sc[:n]], title=title)
+              [[NC.short(x["name"])] + [_n(x[c]) for c in ("actual", "be", "re", "be_next")] + [_g(x["be_next"], x["re"])] + (NC.cells([x[c] for c in ("actual", "be", "re", "be_next")], g4) if g4 else []) for x in sc[:n]], title=title)
         note(doc, f"Source: Expenditure Profile, {src}.")
 
 
@@ -242,9 +243,9 @@ def bonds_section(doc, bonds, year=None):
             r12 = T.split_row(line, 12)
             r4 = None if r12 else T.split_row(line, 4)
             if r12 and r12[0]:
-                text = f"{_LEAD.sub('', r12[0])}: BE {year_s} Rs {r12[1][-1]:,.0f} crore (total)"
+                text = f"{_LEAD.sub('', r12[0])}: BE {year_s} Rs {inr(r12[1][-1])} crore (total)"
             elif r4 and r4[0]:
-                text = f"{_LEAD.sub('', r4[0])}: Rs {r4[1][-1]:,.0f} crore"
+                text = f"{_LEAD.sub('', r4[0])}: Rs {inr(r4[1][-1])} crore"
             elif not any(ch.isdigit() for ch in line[-12:]) and len(line) > 60:
                 text = analyst.third_person(line, 260)
             else:
@@ -292,7 +293,7 @@ def at_a_glance(doc, year, parsed, detail, extras):
     if ex.get("debt_gdp_pct"):
         notes.append(f"Debt-to-GDP stated in the Speech: {ex['debt_gdp_pct']}%.")
     if gdp:
-        notes.append(f"GDP used: Rs {gdp:,.0f} crore (nominal, as in the Budget at a Glance).")
+        notes.append(f"GDP used: Rs {inr(gdp)} crore (nominal, as in the Budget at a Glance).")
     note(doc, " ".join(notes))
 
 
@@ -308,9 +309,11 @@ def _bullets(doc, title, items, level=3):
 def reader_sections(doc, extras, sectors_):
     """Markets-tax, personal tax, cheaper/costlier, sector mentions."""
     if extras:
-        doc.add_heading("Personal taxes, duties and compliance", 2)
+        if extras.get("personal_tax"):
+            doc.add_heading("Personal taxes, duties and compliance", 2)
         _bullets(doc, "Personal income tax and compliance", extras.get("personal_tax"))
-        doc.add_heading("What gets cheaper and what costs more (customs, excise, GST)", 2)
+        if extras.get("cheaper") or extras.get("costlier"):
+            doc.add_heading("What gets cheaper and what costs more (customs, excise, GST)", 2)
         _bullets(doc, "Relief and exemptions", extras.get("cheaper"))
         _bullets(doc, "Duty or rate increases", extras.get("costlier"))
 

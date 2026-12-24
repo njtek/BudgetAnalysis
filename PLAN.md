@@ -5,7 +5,7 @@ Details: [docs/design.md](docs/design.md).
 
 ## Scope
 - **Input:** documents from indiabudget.gov.in for the year you pick, plus older years for comparison. You can also enter market levels yourself (10Y G-sec, USD/INR, Nifty).
-- **Output:** a .docx in Calibri 12 with a blue theme, containing charts, tables and commentary written by Claude.
+- **Output:** a .docx in Calibri 11 with a blue theme, containing charts, tables and commentary written by Claude.
 - **Audience:** clients and top management.
 - **Trigger:** manual. You pick the year and click Generate.
 

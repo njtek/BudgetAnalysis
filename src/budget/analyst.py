@@ -15,6 +15,7 @@ SUBS = [
     (r"\b(?:[Oo]ur|[Tt]his) Government\b", "The Government"),
     (r"\bour (?:country|nation)\b", "the country"),
     (r"\bwe (?:have|will|shall)\b", "the Government will"),
+    (r"\bWe (?:also )?propose\b", "The Budget proposes"),
     (r"\bWe\b", "The Government"),
     (r"\bour\b", "the"),
 ]

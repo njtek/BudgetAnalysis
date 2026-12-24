@@ -1,6 +1,7 @@
 """Report sections from extra Receipt Budget tables: cesses and surcharges, GST compensation cess,
 transfers to states, debt maturity (Annex 14), unrealised taxes, arrears and tax expenditure."""
 from . import charts, receipts_extra as RX
+from .analyst import inr
 from .metrics import fy
 from . import norm as NC
 from .report_market import _img, bullet, headline, join_and, note, para, tbl
@@ -11,15 +12,15 @@ def _lc(v):
 
 
 def _cr(v):
-    return f"Rs {v:,.0f} crore"
+    return f"Rs {inr(v)} crore"
 
 
 def _n(v):
-    return "-" if not v else f"{v:,.0f}" if v > 0 else f"({-v:,.0f})"
+    return "-" if not v else NC.num(v)
 
 
 def _g(cur, base):
-    return "n/a" if not base or cur is None else f"{(cur / base - 1) * 100:+.0f}%"
+    return "n/a" if not base or cur is None else f"{NC.signed((cur / base - 1) * 100, 0)}%"
 
 
 def _kind(x):
@@ -188,7 +189,7 @@ def revisions(doc, year, detail):
         up = [r for r in rows if r["change"] > 0][:3]
         dn = [r for r in rows if r["change"] < 0][:2]
         if t:
-            txt = f"Total expenditure moves from {_lc(t['from'])} to {_lc(t['to'])} ({'up' if t['change'] > 0 else 'down'} Rs {abs(t['change']):,.0f} crore). "
+            txt = f"Total expenditure moves from {_lc(t['from'])} to {_lc(t['to'])} ({'up' if t['change'] > 0 else 'down'} Rs {inr(abs(t['change']))} crore). "
             if up:
                 txt += f"The biggest additions are {join_and(r['label'].lower() if r['label'][:2].islower() else r['label'] for r in up)}."
             if dn:
@@ -209,7 +210,7 @@ def revisions(doc, year, detail):
         out.append(["Total", _n(T_["actual"]), _n(T_["re"]), _n(T_["be_next"]), _g(T_["be_next"], T_["re"])])
         if g4:
             out.append(["   as % of GDP", f"{T_['actual'] / g4[0] * 100:.2f}%" if g4[0] else "", f"{T_['re'] / g4[2] * 100:.2f}%", f"{T_['be_next'] / g4[3] * 100:.2f}%",
-                        f"{(T_['be_next'] / g4[3] - T_['re'] / g4[2]) * 100:+.2f} pp"])
+                        f"{NC.signed((T_['be_next'] / g4[3] - T_['re'] / g4[2]) * 100)} pp"])
         sa = tr.get("special_assistance_loan")
         if sa and sa["re"]:
             para(doc, f"Special capital-investment loans to States rise to {_lc(sa['be_next'])} from {_lc(sa['re'])}, which supports State capex but adds to the Centre's lending and to States' debt.")

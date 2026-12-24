@@ -13,6 +13,7 @@ from openpyxl import Workbook
 
 PAL = ["1F3888", "2457C5", "9DC3E6", "C55A11", "F4B183", "7F9FBF", "5B9BD5"]
 GREY, GRID = "595959", "E7E6E6"
+FONT = "Calibri"
 NS = ('xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" '
       'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
       'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"')
@@ -49,10 +50,10 @@ def _fill(hexv):
     return f'<a:solidFill><a:srgbClr val="{hexv}"/></a:solidFill>'
 
 
-def _txpr(sz=900, color=GREY, bold=False, rot=None):
+def _txpr(sz=1000, color=GREY, bold=False, rot=None):
     r = f' rot="{rot}" vert="horz"' if rot is not None else ""
     return (f'<c:txPr><a:bodyPr{r}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="{sz}" b="{1 if bold else 0}">{_fill(color)}'
-            f'<a:latin typeface="Arial"/><a:cs typeface="Arial"/></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>')
+            f'<a:latin typeface="{FONT}"/><a:cs typeface="{FONT}"/></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>')
 
 
 def _strcache(vals):
@@ -70,13 +71,22 @@ def _dlbl_flags(val=1):
             f'<c:showPercent val="0"/><c:showBubbleSize val="0"/>')
 
 
+def _end_pos(ch, i, k):
+    """Label position for the last point of line i: beside it, or above/below when another line ends close by."""
+    ends = [vs[k] for _, vs, _ in ch.series if k < len(vs) and vs[k] is not None]
+    pool = [v for _, vs, _ in ch.series for v in vs if v is not None]
+    mine, gap = ch.series[i][1][k], (max(pool) - min(min(pool), 0)) * 0.07
+    near = [v for v in ends if v != mine and abs(v - mine) < gap]
+    return "r" if not near else "t" if mine > max(near) else "b" if mine < min(near) else "r"
+
+
 def _ser_xml(i, name, vals, color, ch, n, line):
     cat = (f'<c:cat><c:strRef><c:f>Sheet1!$A$2:$A${n + 1}</c:f><c:strCache>{_strcache(ch.cats)}</c:strCache></c:strRef></c:cat>')
     val = (f'<c:val><c:numRef><c:f>Sheet1!${_col(i + 1)}$2:${_col(i + 1)}${n + 1}</c:f><c:numCache>{_numcache(vals, ch.fmt)}</c:numCache></c:numRef></c:val>')
     tx = f'<c:tx><c:strRef><c:f>Sheet1!${_col(i + 1)}$1</c:f><c:strCache>{_strcache([name])}</c:strCache></c:strRef></c:tx>'
     stacked = ch.kind in ("stack", "stackh")
     pos = "ctr" if stacked else ("t" if line else "outEnd")
-    lbl_txt = _txpr(900, "FFFFFF" if stacked else "404040")
+    lbl_txt = _txpr(1000, "FFFFFF" if stacked else "404040")
     show_all = ch.labels if ch.labels is not None else (not line and not stacked and n * len(ch.series) <= 24)
     dl = ""
     if show_all:
@@ -85,10 +95,10 @@ def _ser_xml(i, name, vals, color, ch, n, line):
         last = max((k for k, v in enumerate(vals) if v is not None), default=None)
         if last is not None:
             dl = (f'<c:dLbls><c:dLbl><c:idx val="{last}"/><c:numFmt formatCode="{qa(ch.fmt)}" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>'
-                  f'{_txpr(900, color, True)}<c:dLblPos val="r"/>{_dlbl_flags(1)}</c:dLbl>'
+                  f'{_txpr(1000, color, True)}<c:dLblPos val="{_end_pos(ch, i, last)}"/>{_dlbl_flags(1)}</c:dLbl>'
                   f'<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>{_flags0()}</c:dLbls>')
     if line:
-        sp = f'<c:spPr><a:ln w="15875" cap="rnd">{_fill(color)}<a:round/></a:ln></c:spPr>'
+        sp = f'<c:spPr><a:ln w="25400" cap="rnd">{_fill(color)}<a:round/></a:ln></c:spPr>'
         mk = '<c:marker><c:symbol val="none"/></c:marker>'
         last = max((k for k, v in enumerate(vals) if v is not None), default=None)
         dpt = ""
@@ -123,7 +133,7 @@ def chart_xml(ch: Chart, rid: str) -> str:
         gap = "45" if horiz else "70"
         body = (f'<c:barChart><c:barDir val="{"bar" if horiz else "col"}"/><c:grouping val="{grouping}"/><c:varyColors val="0"/>{sers}'
                 f'<c:gapWidth val="{gap}"/>{overlap}<c:axId val="{ax1}"/><c:axId val="{ax2}"/></c:barChart>')
-    rot = -2700000 if (not horiz and n > 7) else None
+    rot = -2700000 if (not horiz and n > 11) else 0 if not horiz else None
     cat_pos, val_pos = ("l", "b") if horiz else ("b", "l")
     orient = "maxMin" if horiz else "minMax"
     scal = '<c:scaling><c:orientation val="minMax"/>' + (f'<c:max val="{ch.vmax}"/>' if ch.vmax is not None else "") + (f'<c:min val="{ch.vmin}"/>' if ch.vmin is not None else "") + '</c:scaling>'
@@ -131,22 +141,22 @@ def chart_xml(ch: Chart, rid: str) -> str:
     grid = "" if hide_val else f'<c:majorGridlines><c:spPr><a:ln w="6350">{_fill(GRID)}</a:ln></c:spPr></c:majorGridlines>'
     vtitle = ""
     if ch.axis_title and not hide_val:
-        vtitle = (f'<c:title><c:tx><c:rich><a:bodyPr rot="{"0" if horiz else "-5400000"}" vert="horz"/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900" b="0">{_fill(GREY)}</a:defRPr></a:pPr>'
-                  f'<a:r><a:rPr lang="en-US" sz="900" b="0">{_fill(GREY)}<a:latin typeface="Arial"/></a:rPr><a:t>{escape(ch.axis_title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>')
+        vtitle = (f'<c:title><c:tx><c:rich><a:bodyPr rot="{"0" if horiz else "-5400000"}" vert="horz"/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1000" b="0">{_fill(GREY)}</a:defRPr></a:pPr>'
+                  f'<a:r><a:rPr lang="en-US" sz="1000" b="0">{_fill(GREY)}<a:latin typeface="{FONT}"/></a:rPr><a:t>{escape(ch.axis_title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>')
     cat_ax = (f'<c:catAx><c:axId val="{ax1}"/><c:scaling><c:orientation val="{orient}"/></c:scaling><c:delete val="0"/><c:axPos val="{cat_pos}"/>'
               f'<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/>'
-              f'<c:spPr><a:ln w="9525">{_fill("BFBFBF")}</a:ln></c:spPr>{_txpr(900, "404040", rot=rot)}'
+              f'<c:spPr><a:ln w="9525">{_fill("BFBFBF")}</a:ln></c:spPr>{_txpr(1000, "404040", rot=rot)}'
               f'<c:crossAx val="{ax2}"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>')
     val_ax = (f'<c:valAx><c:axId val="{ax2}"/>{scal}<c:delete val="{1 if hide_val else 0}"/><c:axPos val="{val_pos}"/>{grid}{vtitle}'
               f'<c:numFmt formatCode="{qa(ch.fmt)}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>'
-              f'<c:spPr><a:ln><a:noFill/></a:ln></c:spPr>{_txpr(900)}<c:crossAx val="{ax1}"/><c:crosses val="{"max" if horiz else "autoZero"}"/><c:crossBetween val="between"/></c:valAx>')
+              f'<c:spPr><a:ln><a:noFill/></a:ln></c:spPr>{_txpr(1000)}<c:crossAx val="{ax1}"/><c:crosses val="{"max" if horiz else "autoZero"}"/><c:crossBetween val="between"/></c:valAx>')
     legend = ""
     if len(ch.series) > 1:
-        legend = f'<c:legend><c:legendPos val="t"/><c:overlay val="0"/>{_txpr(900, "404040")}</c:legend>'
+        legend = f'<c:legend><c:legendPos val="t"/><c:overlay val="0"/>{_txpr(1000, "404040")}</c:legend>'
     return (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<c:chartSpace {NS}><c:date1904 val="0"/><c:roundedCorners val="0"/>'
             f'<c:chart><c:autoTitleDeleted val="1"/><c:plotArea><c:layout/>{body}{cat_ax}{val_ax}<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr></c:plotArea>'
             f'{legend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>'
-            f'<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>{_txpr(900)}'
+            f'<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>{_txpr(1000)}'
             f'<c:externalData r:id="{rid}"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>')
 
 
@@ -171,8 +181,8 @@ def workbook_blob(ch: Chart) -> bytes:
 def insert(doc, ch: Chart, width_in=6.9):
     """Insert caption + native chart at the end of the document."""
     n = len(ch.cats)
-    height = ch.height or (0.3 * n + 1.2 if ch.kind in ("barh", "stackh") else 3.1)
-    height = min(max(height, 2.2), 7.0)
+    height = ch.height or (0.27 * n + 0.6 if ch.kind in ("barh", "stackh") else 2.8)
+    height = min(max(height, 1.8), 7.0)
     pkg = doc.part.package
     idx = getattr(doc, "_nchart_n", 0) + 1
     doc._nchart_n = idx
@@ -186,7 +196,8 @@ def insert(doc, ch: Chart, width_in=6.9):
         exhibit(doc, ch.title)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(0), Pt(10)
+    p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(0), Pt(0)
+    p.paragraph_format.keep_with_next = True  # the source line stays with its chart
     cx, cy = int(Inches(width_in)), int(Inches(height))
     drawing = parse_xml(
         '<w:drawing xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '

@@ -4,6 +4,7 @@ All inputs are parsed Budget numbers (Rs crore). Nothing here needs an API key.
 """
 from statistics import median
 
+from .analyst import inr
 from .detail import gdp_table
 
 KEYS = ["corporation_tax", "income_tax", "gst", "union_excise", "customs"]
@@ -134,7 +135,7 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
     tb, tbp = last("short_term_borrowings"), last("short_term_borrowings", -2)
     if tb is not None and tbp is not None and (tb or tbp):
         s = "negative" if tb > tbp + 20000 else "positive" if tb < tbp - 20000 else "neutral"
-        out.append(("T-bills", f"Net T-bill financing Rs {tb:,.0f} cr vs Rs {tbp:,.0f} cr in RE. " + ("More bills add to short-end supply." if s == "negative" else "Bills add little pressure." if s != "positive" else "Less bill supply helps money-market rates."), s))
+        out.append(("T-bills", f"Net T-bill financing Rs {inr(tb)} cr vs Rs {inr(tbp)} cr in RE. " + ("More bills add to short-end supply." if s == "negative" else "Bills add little pressure." if s != "positive" else "Less bill supply helps money-market rates."), s))
     ss, ssp = last("small_savings_net"), last("small_savings_net", -2)
     if ss and ssp:
         out.append(("Small savings", f"Net inflow Rs {ss/1e5:.2f} lakh cr vs Rs {ssp/1e5:.2f} lakh cr in RE. " + ("Less non-market financing pushes more onto G-secs." if ss < ssp * 0.95 else "Non-market financing holds up."), "negative" if ss < ssp * 0.95 else "neutral"))

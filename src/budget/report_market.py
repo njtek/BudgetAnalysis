@@ -12,6 +12,7 @@ from docx.shared import Pt, RGBColor
 from . import analysis as AN
 from . import analyst, charts, design
 from . import series as S
+from .analyst import inr
 from .datapoints import ORANGE, rich, signal_color
 from .markets import names_for
 from .metrics import fy
@@ -78,8 +79,8 @@ def headline(doc, text):
     p.paragraph_format.space_after = Pt(6)
     p.paragraph_format.keep_with_next = True
     r = p.add_run(text)
-    r.bold, r.font.size, r.font.color.rgb = True, Pt(10.5), RGBColor(0xC5, 0x5A, 0x11)
-    design.setfont(r, "Arial")
+    r.bold, r.font.size, r.font.color.rgb = True, Pt(12), RGBColor(0xC5, 0x5A, 0x11)
+    design.setfont(r, design.FONT)
 
 
 def lcf(s):
@@ -162,7 +163,7 @@ def tbl(doc, heads, rows, widths=None, size=10, sig_cols=(), left_cols=(0,), bol
 
 
 def _n(v):
-    return "n/a" if v is None else f"{v:,.0f}" if v >= 0 else f"({-v:,.0f})"
+    return NC.num(v)
 
 
 def _p(v, d=1):
@@ -238,7 +239,7 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         vals = [ratio(num, den, c) for c in ("actual", "be", "re", "be_next")]
         if any(v is not None for v in vals):
             chg = None if vals[2] is None or vals[3] is None else (vals[3] - vals[2]) * 100
-            rows_.append([lab] + [_p(v) for v in vals] + ["n/a" if chg is None else f"{chg:+.1f} pp"])
+            rows_.append([lab] + [_p(v) for v in vals] + ["n/a" if chg is None else f"{NC.signed(chg, 1)} pp"])
     tbl(doc, ["Ratio", f"Actual-{fy(year-2)}", f"BE-{P}", f"RE-{P}", f"BE-{C}", f"BE-{C} vs RE-{P}"], rows_, widths=[150, 58, 58, 58, 58, 78],
         title="Deficit quality ratios", src="Source: Union Budget documents; staff calculations.")
     _img(doc, charts.long_series(by_year, [], "Fiscal structure ratios (%)", RATIOS[:2] + RATIOS[3:]))
@@ -326,7 +327,7 @@ def financing(doc, year, parsed, detail, rev, extras, secs, bonds=None, market=N
         src="Source: Union Budget documents; staff calculations. Positive = supportive for G-secs; negative = adds to supply or fiscal risk.")
     wk = AN.weekly_supply(detail)
     if wk:
-        bullet(doc, f"Spread evenly, gross dated-securities supply is about Rs {wk:,.0f} crore a week. The tenor mix of the issuance calendar, especially the share of 10-year-plus paper, will shape the term premium.")
+        bullet(doc, f"Spread evenly, gross dated-securities supply is about Rs {inr(wk)} crore a week. The tenor mix of the issuance calendar, especially the share of 10-year-plus paper, will shape the term premium.")
     bullet(doc, "State development loans, RBI open market operations, liquidity and index-linked foreign demand sit outside the Budget but decide how much of this supply the market absorbs at current yields.")
     bullet(doc, "A shortfall in tax revenue or disinvestment would show up as extra borrowing or T-bills during the year.")
     if secs.get("borrowing"):
@@ -348,7 +349,7 @@ def treasury(doc, year, parsed, detail, label):
         gdp = gt.get(year)
         para(doc, f"Rs {rp / 1e5:.2f} lakh cr of redemptions returns to holders during {C}, so a good part of gross supply is reinvestment rather than fresh demand. "
                   f"Portfolios have to absorb the net Rs {nt / 1e5:.2f} lakh cr" + (f" ({nt / gdp * 100:.1f}% of GDP)." if gdp else ".") +
-             ((f" T-bills add Rs {tb:,.0f} crore at the front end after Rs {tbp:,.0f} crore in {P}" + (", which tightens short-term liquidity at the margin." if tb > tbp + 20000 else ", so money-market supply stays light.")) if tb is not None and tbp is not None else ""))
+             ((f" T-bills add Rs {inr(tb)} crore at the front end after Rs {inr(tbp)} crore in {P}" + (", which tightens short-term liquidity at the margin." if tb > tbp + 20000 else ", so money-market supply stays light.")) if tb is not None and tbp is not None else ""))
 
 
 from .detail import gdp_table  # noqa: E402
@@ -392,7 +393,7 @@ def revenue(doc, year, parsed, detail, rev, secs, by_year=None):
                         "n/a" if x["bu"] is None else f"{x['bu']:.2f}", f"{x['hit'] * 100:.0f}% ({x['hit_n']} yrs)" if x["hit"] else "n/a", x["verdict"]])
         out[-2][0] = "Total: gross tax revenue"
         tbl(doc, ["Rs lakh crore", f"RE-{P}", f"BE-{C}", "Share of gross tax", f"Growth, {over}", "Buoyancy", "Actual as % of BE, median", "View"], out,
-            widths=[100, 42, 42, 44, 70, 48, 72, 62], sig_cols=(7,), bold_rows=(len(out) - 2,), title="Tax revenue: breakup, growth assumption and track record",
+            widths=[96, 40, 40, 44, 66, 52, 72, 72], sig_cols=(7,), bold_rows=(len(out) - 2,), title="Tax revenue: breakup, growth assumption and track record",
             src=f"Source: Union Budget documents (Receipt Budget abstracts). Buoyancy = growth in the head / nominal GDP growth ({ng * 100:.1f}%). "
                 "Brackets show the number of years in the median. View compares budgeted growth with nominal GDP and the head's own record.")
         pts = [x for x in tax + [y for y in rows if y["key"] == "net_tax_revenue"] if x["g_be"] is not None]
@@ -416,7 +417,7 @@ def revenue(doc, year, parsed, detail, rev, secs, by_year=None):
     if nt:
         doc.add_heading("Non-tax and capital receipts", 2)
         out = [[x["label"], _lcn(x["vals"][2]), _lcn(x["vals"][3]), _p(x["g_be"]), f"{x['hit'] * 100:.0f}% ({x['hit_n']} yrs)" if x["hit"] else "n/a", x["verdict"]] for x in nt]
-        tbl(doc, ["Rs lakh crore", f"RE-{P}", f"BE-{C}", f"Growth, {over}", "Actual as % of BE, median", "View"], out, widths=[150, 50, 50, 70, 80, 64], sig_cols=(5,),
+        tbl(doc, ["Rs lakh crore", f"RE-{P}", f"BE-{C}", f"Growth, {over}", "Actual as % of BE, median", "View"], out, widths=[146, 50, 50, 70, 78, 72], sig_cols=(5,),
             title="Non-tax and capital receipts", src="Source: Union Budget documents (Receipt Budget abstracts).")
     stx = [x for x in rows if x["verdict"] == "Stretch" and x["key"] in AN.KEYS + ["dividends_profits", "disinvestment_misc_capital"]]
     if stx:
@@ -425,7 +426,7 @@ def revenue(doc, year, parsed, detail, rev, secs, by_year=None):
             base = x["vals"][2] * (1 + (x["hist_g"] if x["hist_g"] is not None else ng))
             short += max(x["vals"][3] - base, 0)
         gd, fdn = it.get("gdp", {}).get("be_next"), it.get("fiscal_deficit", {}).get("be_next")
-        para(doc, f"If {join_and(lcf(x['label']) for x in stx)} grow only at their recent median pace, receipts fall short by about Rs {short:,.0f} crore" +
+        para(doc, f"If {join_and(lcf(x['label']) for x in stx)} grow only at their recent median pace, receipts fall short by about Rs {inr(short)} crore" +
              (f" ({short / gd * 100:.2f}% of GDP), taking the {C} deficit to about {(fdn + short) / gd * 100:.2f}% of GDP unless spending is cut." if gd and fdn else "."))
     if by_year:
         _img(doc, charts.long_series(by_year, ["tax_revenue_net", "non_tax_revenue", "revenue_receipts"], "Receipts as % of GDP"))
@@ -470,7 +471,7 @@ def announcements(doc, year, rows, label=None, score=0, speech=True):
     for r in sorted(rows, key=lambda r: (r["segment"], r["theme"])):
         up, dn = names_for(r)
         out.append([r["segment"], r["theme"] + "\n" + r["text"], f"{r['signal']}\n{r['why']}", up, dn])
-    tbl(doc, ["Segment", "Announcement", "Impact and reason", "Positive impact", "Negative impact"], out, widths=[48, 165, 100, 95, 96], sig_cols=(2,), left_cols=(0, 1, 3, 4), lead="italic",
+    tbl(doc, ["Segment", "Announcement", "Impact and reason", "Positive impact", "Negative impact"], out, widths=[62, 160, 98, 92, 92], sig_cols=(2,), left_cols=(0, 1, 3, 4), lead="italic",
         title="Budget proposals that touch the financial markets",
         src="Source: Union Budget Speech; staff analysis. Companies are indicative Nifty 200 names. Direction follows the wording of each proposal; check against the Finance Bill.")
 

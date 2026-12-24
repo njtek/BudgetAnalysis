@@ -29,8 +29,10 @@ Past years are taken from the "Archive" section of the site, so that BE, RE and 
 - Personal income tax cuts lead to consumption and FMCG.
 
 ## Report format
-python-docx template with Calibri 12, blue headings and table styles, a cover page, table of contents, and a disclaimer.
-Charts are PNGs at 300 dpi.
+python-docx template with Calibri 11, blue headings and table styles, a cover page, table of contents, and a disclaimer.
+Charts are native Word charts (editable). The speech word cloud and the logo box are PNGs.
+Brand: `brand.py` adds a logo picture control and a brand-name control bound to the Company property.
+Speech: `speech_insights.py` compares the selected year's speech with earlier ones; no year is hard-coded, and the section is left out until the speech is available.
 
 ## Hosting
 | Option | Cost | Notes |

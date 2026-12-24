@@ -9,9 +9,11 @@ SECTIONS = {
     "spending": ["revenue_expenditure", "capital_expenditure", "interest_payments", "total_expenditure"],
 }
 
+LABELS = {"tax_revenue_net": "Net Tax Revenue", "non_tax_revenue": "Non-Tax Revenue"}
+
 
 def label(key: str) -> str:
-    return key.replace("_", " ").title()
+    return LABELS.get(key) or key.replace("_", " ").title()
 
 
 def pct(cur, base):
