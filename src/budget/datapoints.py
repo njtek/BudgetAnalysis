@@ -34,7 +34,8 @@ def split(text: str) -> list[tuple[str, bool]]:
 
 def rich(paragraph, text: str, size=None, bold=False, italic=False, color=None):
     """Add text to a paragraph; data points in bold navy."""
-    for chunk, is_data in split(str(text)):
+    text = re.sub(r"(?<![\w.)\-])-(?=\d)", "\u2212", str(text))  # a true minus sign stays with its number at a line end
+    for chunk, is_data in split(text):
         r = paragraph.add_run(chunk)
         if size:
             r.font.size = Pt(size)

@@ -157,9 +157,9 @@ def arrears(doc, year, detail):
                        ("customs_conditional_net", "Customs: conditional exemptions, net"), ("customs_fta", "Customs: FTA and preferential rates"),
                        ("customs_export_schemes", "Customs: export-linked duty neutralisation")):
             if k in inc:
-                out.append([lab, _n(inc[k][0]), _n(inc[k][1]), _g(inc[k][1], inc[k][0])])
+                out.append([lab, _n(inc[k][1]), _n(inc[k][0]), _g(inc[k][1], inc[k][0])])
         if out:
-            tbl(doc, ["Rs crore", "Earlier year", "Latest year", "Change"], out, widths=[240, 80, 80, 70], title="Revenue impact of tax incentives",
+            tbl(doc, ["Rs crore", "Latest year", "Earlier year", "Change"], out, widths=[240, 80, 80, 70], title="Revenue impact of tax incentives",
                 src="Source: Union Budget documents; Receipt Budget, Annexure 7. Direct taxes are for the last two assessed years; customs for actual and estimated years. Items overlap and are not additive.")
     if ns.get("net_collection"):
         n = ns["net_collection"]

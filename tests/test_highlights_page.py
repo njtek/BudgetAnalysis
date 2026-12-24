@@ -28,7 +28,7 @@ def test_page_first_and_no_para_refs():
     assert "Highlights" in paras[:12]
     body = "\n".join(paras)
     assert "Para 7" not in body and "launch a mission" in body
-    assert any(len(t.rows[0].cells) > 1 and t.rows[0].cells[1].text.startswith("Actual-FY24") for t in d.tables)
+    assert any(len(t.rows[0].cells) > 1 and t.rows[0].cells[1].text.startswith("BE-FY26") for t in d.tables)
 
 
 def test_apostrophes_and_clean_report():

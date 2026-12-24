@@ -3,7 +3,7 @@ import io
 import json
 from pathlib import Path
 
-from . import agent, persist, bonds, commentary, llm, detail, docyear, excel, fetch, highlights, markets, parse, quality, report, sectors, slides
+from . import agent, persist, bonds, commentary, llm, detail, docyear, excel, fetch, highlights, live_market, markets, parse, quality, report, sectors, slides
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -84,7 +84,7 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
         model: str = commentary.DEFAULT_MODEL, data: Path | None = None,
         uploads: dict | None = None, client=None, speech_text: str | None = None,
         provider: str = "anthropic", base_url: str = "", store=None, max_tokens: int | None = None,
-        use_tools: bool = True, search_keys: dict | None = None) -> dict:
+        use_tools: bool = True, search_keys: dict | None = None, live: bool = True) -> dict:
     data = data or ROOT / "data"
     by_year, skipped = {}, []
     latest = fetch.budget_year()
@@ -150,14 +150,20 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
     sect = sectors.signals(speech) if speech else None
     mrows = markets.scan(speech) if speech else []
     dets = {y: detail.load(y, data) for y in sorted(by_year) if y != year}
-    doc = report.build(year, parsed, com, by_year, market, com["warnings"], hl, det, bd, extras, sect, dets, speech, mrows, speeches)
+    moved = None
+    if live:
+        try:
+            moved = live_market.fetch(year)
+        except Exception as e:  # a changed feed must not stop the report
+            notes.append(f"Market prices not loaded: {type(e).__name__}. Figures typed in the form are used instead.")
+    doc = report.build(year, parsed, com, by_year, market, com["warnings"], hl, det, bd, extras, sect, dets, speech, mrows, speeches, moved)
     if store:  # save detail/bonds/expenditure JSON made this run
         for y in by_year:
             persist.push(store, y, data / "parsed")
     wb = excel.build_workbook(by_year, details={**dets, year: det})
     xb = io.BytesIO(); wb.save(xb)
     try:
-        deck = slides.to_bytes(slides.build(year, parsed, by_year, det, dets, speech, hl, mrows, sect, market, com["sections"]))
+        deck = slides.to_bytes(slides.build(year, parsed, by_year, det, dets, speech, hl, mrows, sect, market, com["sections"], speeches, moved))
     except Exception as e:  # the Word and Excel files must still reach the reader
         deck = None
         notes.append(f"PowerPoint skipped: {type(e).__name__}: {e}")

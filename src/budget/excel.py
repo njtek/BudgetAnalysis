@@ -9,7 +9,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.hyperlink import Hyperlink
 
 ROOT = Path(__file__).resolve().parents[2]
-COLS = [("actual", "Actual"), ("be", "BE"), ("re", "RE"), ("be_next", "BE (next)")]
+COLS = [("be_next", "BE"), ("re", "RE"), ("be", "BE"), ("actual", "Actual")]  # latest year first, everywhere
 NAVY, MID, LIGHT = "1F3864", "2E75B6", "DDEBF7"
 HDR = Font(name="Arial", size=12, bold=True, color="FFFFFF")
 BODY = Font(name="Arial", size=12)
@@ -64,7 +64,7 @@ def _widths(ws, first=44, rest=16, n=8):
 def add_year_sheet(wb, year: int, data: dict, unit: str):
     ws = wb.create_sheet(_fy(year))
     _title(ws, f"Budget at a Glance, {_fy(year)}", unit)
-    _header(ws, 4, ["Item"] + [t for _, t in COLS])
+    _header(ws, 4, ["Item"] + [f"{t} {_fy(year - back)}" for (_, t), back in zip(COLS, (0, 1, 1, 2))])
     for r, (key, vals) in enumerate(data["items"].items(), 5):
         band = r % 2 == 0
         _body(ws, r, 1, label(key), band=band)
@@ -79,12 +79,12 @@ def add_year_sheet(wb, year: int, data: dict, unit: str):
 
 def add_comparison(wb, parsed: dict, col: str, unit: str):
     """Items x years for one column (e.g. BE), with YoY % growth as live formulas."""
-    years = sorted(parsed)
+    years = sorted(parsed, reverse=True)
     ws = wb.create_sheet("Comparison", 1)
     title = dict(COLS)[col]
     _title(ws, f"Multi-year comparison ({title})", unit)
     n = len(years)
-    _header(ws, 4, ["Item"] + [_fy(y) for y in years] + [f"YoY {y}" for y in years[1:]])
+    _header(ws, 4, ["Item"] + [_fy(y) for y in years] + [f"YoY {_fy(y)}" for y in years[:-1]])
     keys = list(dict.fromkeys(k for y in years for k in parsed[y]["items"]))
     for r, key in enumerate(keys, 5):
         band = r % 2 == 0
@@ -92,7 +92,7 @@ def add_comparison(wb, parsed: dict, col: str, unit: str):
         for c, y in enumerate(years, 2):
             _body(ws, r, c, parsed[y]["items"].get(key, {}).get(col), NUMFMT, band=band)
         for j in range(1, n):
-            prev, cur = get_column_letter(1 + j), get_column_letter(2 + j)
+            cur, prev = get_column_letter(1 + j), get_column_letter(2 + j)
             _body(ws, r, 1 + n + j, f'=IF(OR({prev}{r}="",{prev}{r}=0,{cur}{r}=""),"",{cur}{r}/{prev}{r}-1)', PCT, band=band)
     ws.freeze_panes = "B5"
     _widths(ws, n=2 * n)
@@ -113,7 +113,7 @@ def add_vs_prev(wb, parsed: dict, unit: str):
         t = ws.cell(row=4, column=c0, value=f"{_fy(y)} vs {_fy(y - 1)}")
         t.font, t.fill = HDR, PatternFill("solid", fgColor=MID)
         t.alignment = Alignment(horizontal="center")
-        for j, h in enumerate([f"Actual {_fy(y - 2)} (info)", "Prev BE", "Prev RE", "Current BE", "vs Prev BE %", "vs Prev RE %"]):
+        for j, h in enumerate(["Current BE", "Prev RE", "Prev BE", f"Actual {_fy(y - 2)} (info)", "vs Prev RE %", "vs Prev BE %"]):
             c = ws.cell(row=5, column=c0 + j, value=h)
             c.font, c.border = HDR, BOX
             c.fill = PatternFill("solid", fgColor=NAVY)
@@ -122,9 +122,9 @@ def add_vs_prev(wb, parsed: dict, unit: str):
             band = r % 2 == 0
             v = parsed[y]["items"].get(key, {})
             _body(ws, r, 1, label(key), band=band)
-            for j, k in enumerate(("actual", "be", "re", "be_next")):
+            for j, (k, _) in enumerate(COLS):
                 _body(ws, r, c0 + j, v.get(k), NUMFMT, band=band)
-            cur = f"{get_column_letter(c0 + 3)}{r}"
+            cur = f"{get_column_letter(c0)}{r}"
             for j, base in ((4, c0 + 1), (5, c0 + 2)):
                 b = f"{get_column_letter(base)}{r}"
                 _body(ws, r, c0 + j, f'=IF(OR({b}="",{b}=0,{cur}=""),"",{cur}/{b}-1)', PCT, band=band)
@@ -147,7 +147,7 @@ def add_gdp_share(wb, parsed: dict):
         t = ws.cell(row=4, column=c0, value=f"{_fy(y)} vs {_fy(y - 1)}")
         t.font, t.fill = HDR, PatternFill("solid", fgColor=MID)
         t.alignment = Alignment(horizontal="center")
-        for j, h in enumerate([f"Actual {_fy(y - 2)}", "Prev BE", "Prev RE", "Current BE", "vs Prev BE (pp)", "vs Prev RE (pp)"]):
+        for j, h in enumerate(["Current BE", "Prev RE", "Prev BE", f"Actual {_fy(y - 2)}", "vs Prev RE (pp)", "vs Prev BE (pp)"]):
             c = ws.cell(row=5, column=c0 + j, value=h)
             c.font, c.border = HDR, BOX
             c.fill = PatternFill("solid", fgColor=NAVY)
@@ -157,10 +157,10 @@ def add_gdp_share(wb, parsed: dict):
             band = r % 2 == 0
             v = parsed[y]["items"].get(key, {})
             _body(ws, r, 1, label(key), band=band)
-            for j, k in enumerate(("actual", "be", "re", "be_next")):
+            for j, (k, _) in enumerate(COLS):
                 x = None if v.get(k) is None or not g.get(k) else v[k] / g[k] * 100
                 _body(ws, r, c0 + j, x, "0.00", band=band)
-            cur = f"{get_column_letter(c0 + 3)}{r}"
+            cur = f"{get_column_letter(c0)}{r}"
             for j, base in ((4, c0 + 1), (5, c0 + 2)):
                 b = f"{get_column_letter(base)}{r}"
                 _body(ws, r, c0 + j, f'=IF(OR({b}="",{cur}=""),"",{cur}-{b})', "+0.00;-0.00;0.00", band=band)
@@ -269,7 +269,7 @@ def build_workbook(parsed: dict, col: str = "be_next", unit: str = "Rs crore (as
     add_comparison(wb, parsed, col, unit)
     add_vs_prev(wb, parsed, unit)
     add_gdp_share(wb, parsed)
-    gdp = {y: [(p["items"].get("gdp") or {}).get(k) for k, _ in COLS] for y, p in parsed.items()}
+    gdp = {y: [(p["items"].get("gdp") or {}).get(k) for k in excel_detail.C4] for y, p in parsed.items()}
     covers, failed = excel_detail.add_all(wb, details or {}, unit, gdp)
     for y in sorted(parsed, reverse=True):
         add_year_sheet(wb, y, parsed[y], unit)

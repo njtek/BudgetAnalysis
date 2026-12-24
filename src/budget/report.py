@@ -132,7 +132,7 @@ def add_text(doc, text):
         elif re.match(r"^A\s*[:.]", line):
             for s in sentences(re.sub(r"^A\s*[:.]\s*", "", line)):
                 p = bullet(doc, s)
-                p.paragraph_format.left_indent = Pt(36)
+                p.paragraph_format.left_indent = design.BULLET + design.HANG * 2
         else:
             for s in sentences(line):
                 bullet(doc, s)
@@ -192,6 +192,8 @@ ORANGE = RGBColor(0xC5, 0x5A, 0x11)
 def add_point(doc, text, maxlen=300):
     """Bullet in analyst style: third person; amounts, rates and dates in bold orange."""
     t = analyst.third_person(text, maxlen)
+    if not t:
+        return
     p = doc.add_paragraph(style="List Bullet")
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     rich(p, t)
@@ -254,8 +256,6 @@ def _style_headings(doc):
     _font(h1, 18, True, NAVY)
     _font(h2, 14, True, MID)
     _font(h3, 12, True, ORANGE)
-    h1.paragraph_format.space_before, h1.paragraph_format.space_after = Pt(18), Pt(8)
-    h2.paragraph_format.space_before, h2.paragraph_format.space_after = Pt(12), Pt(4)
     pPr = h1.element.get_or_add_pPr()
     pb = OxmlElement("w:pBdr")
     b = OxmlElement("w:bottom")
@@ -321,9 +321,10 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
           market: dict | None = None, warnings: list | None = None, highlights: dict | None = None,
           detail: dict | None = None, bonds: dict | None = None, extras: dict | None = None,
           sectors_: list | None = None, details: dict | None = None, speech: str | None = None,
-          market_rows: list | None = None, speeches: dict | None = None) -> Document:
+          market_rows: list | None = None, speeches: dict | None = None, live: dict | None = None) -> Document:
     from . import analysis as AN
-    by_year = by_year or {year: parsed}
+    from . import quality
+    by_year = quality.trusted(by_year or {year: parsed}, year)
     detail = detail or {}
     details = dict(details or {})
     details.setdefault(year, detail)
@@ -341,9 +342,7 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
     _header_footer(doc, year)
     design.cover(doc, year, parsed)
     keep = list(doc.tables)
-    te = parsed["items"].get("total_expenditure", {})
-    growth = te["be_next"] / te["re"] - 1 if te.get("be_next") and te.get("re") else None
-    hp.add_page(doc, year, parsed, detail, extras, market, speeches or ({year: speech} if speech else {}), growth)
+    hp.add_page(doc, year, parsed, detail, extras, market, speeches or ({year: speech} if speech else {}), details.get(year - 1), live)
     lv = {k: v for k, v in (market or {}).items() if not k.startswith("Expected")}
     if lv:
         doc.add_heading("Market levels at the time of the Budget", 2)
@@ -354,8 +353,8 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
         add_text(doc, secs["executive_summary"])
     # 1. fiscal math, then financing and bond market, revenue
     rm.fiscal(doc, year, parsed, by_year, detail, secs, extras)
-    rev = AN.revenue(year, detail, details)
-    res = rm.financing(doc, year, parsed, detail, rev, extras, secs, bonds, market)
+    rev = AN.revenue(year, detail, details, speech)
+    res = rm.financing(doc, year, parsed, detail, rev, extras, secs, bonds, market, details.get(year - 1), live)
     label, score = res if res else ("Unscored", 0)
     rm.revenue(doc, year, parsed, detail, rev, secs, by_year)
     rx.cesses(doc, year, detail)
@@ -367,10 +366,9 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
         add_table(doc, parsed, year, SECTIONS["receipts"], title="Receipts at a glance")
         add_image(doc, charts.long_series(by_year, ["tax_revenue_net", "non_tax_revenue", "revenue_receipts"], "Receipts as % of GDP"))
     # 2. markets and sectors
-    rm.announcements(doc, year, market_rows or [], label, score, speech=bool(speech))
-    if market:
-        rd.market_reaction(doc, year, market)
-    rm.sector_table(doc, sectors_)
+    rd.market_reaction(doc, year, market, live)
+    rm.announcements(doc, year, market_rows or [], label, score, speech=bool(speech), live=live)
+    rm.sector_table(doc, sectors_, live)
     # 3. spending
     gdp = parsed["items"].get("gdp") or None
     doc.add_heading("Expenditure", 1)

@@ -36,3 +36,14 @@ def continuity(parsed: dict, prev: dict | None) -> list:
             bad.append(k)
     y = parsed.get("year")
     return [f"{y}: last year's Budget Estimate differs from Budget {y - 1} ({', '.join(bad)}); table columns may be misread"] if bad else []
+
+
+def trusted(by_year: dict, year: int) -> dict:
+    """For history: drop the earlier-year columns of any past Budget whose table was misread (its BE does not match the
+    Budget before it). Its own Budget Estimate column stays."""
+    out = {}
+    for y, p in by_year.items():
+        if y != year and continuity(p, by_year.get(y - 1)):
+            p = {**p, "items": {k: {c: x for c, x in v.items() if c == "be_next"} for k, v in p["items"].items()}}
+        out[y] = p
+    return out

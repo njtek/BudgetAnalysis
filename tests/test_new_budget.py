@@ -148,7 +148,7 @@ def test_older_year_never_uses_main_address(feb):
 def test_app_report_on_release_day(feb):
     d = feb("moving")
     autofetch.run(2027, data=d)
-    res = pipeline.run(2027, [2025, 2026], None, data=d)
+    res = pipeline.run(2027, [2025, 2026], None, data=d, live=False)
     assert res["docx"][:2] == b"PK" and res["xlsx"][:2] == b"PK" and res["parsed"]["year"] == 2027
     import io
     import openpyxl
@@ -159,14 +159,14 @@ def test_app_report_on_release_day(feb):
 def test_app_report_with_only_glance_and_no_gdp_footnote(feb):
     d = feb("moving", hold=("receipt", "expenditure_profile", "annex14", "speech"))
     (d / "parsed/2027.json").write_text(json.dumps({"items": bag_items(2027), "missing": [], "gdp": {}, "year": 2027}))
-    res = pipeline.run(2027, [2026], None, data=d)
+    res = pipeline.run(2027, [2026], None, data=d, live=False)
     assert res["docx"][:2] == b"PK" and any("receipt PDF not available" in n for n in res["quality_notes"])
 
 
 def test_app_before_release_says_not_available(feb):
     d = feb("before")
     with pytest.raises(RuntimeError, match="not available yet"):
-        pipeline.run(2027, [2026], None, data=d)
+        pipeline.run(2027, [2026], None, data=d, live=False)
 
 
 def test_upload_wins_over_cache_and_wrong_year_is_refused(feb):

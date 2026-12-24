@@ -53,7 +53,7 @@ def test_pipeline_no_key(tmp_path):
     (tmp_path / "parsed").mkdir()
     for y in (2024, 2025):
         (tmp_path / "parsed" / f"{y}.json").write_text(json.dumps(PARSED))
-    out = pipeline.run(2025, [2024], None, data=tmp_path)
+    out = pipeline.run(2025, [2024], None, data=tmp_path, live=False)
     assert out["docx"][:2] == out["pptx"][:2] == b"PK" and out["xlsx"][:2] == b"PK"
 
 
