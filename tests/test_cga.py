@@ -91,6 +91,8 @@ def test_sheets_before_the_next_budget(stored):
     ws = wb["CGA vs Budget"]
     assert _cell(ws, "corporation_tax", "BE FY") == 1231000.0 and _cell(ws, "total_non_debt_receipts", "BE FY") == 3651547.0
     assert _cell(ws, "corporation_tax", "Full-year estimate").startswith("=") and _cell(ws, "fiscal_deficit", "Reading") == "Indicative only"
+    assert _cell(ws, "corporation_tax", "How estimated") == "So far ÷ usual share"
+    assert _cell(ws, "total_expenditure", "How estimated") == "Revenue + capital expenditure"
     assert "FY21" not in [c.value for c in wb["CGA Seasonality"][5]]  # pandemic year
     links = [c.hyperlink.location for s in wb for row in s.iter_rows() for c in row if c.hyperlink]
     assert all(wb[k.rsplit("!", 1)[0].strip("'")][k.rsplit("!", 1)[1]].value is not None for k in links)
