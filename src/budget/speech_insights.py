@@ -211,20 +211,20 @@ def section(doc, year, speeches: dict, detail=None, parsed=None):
         c1, c0 = cx["be_next"] / g["be_next"] * 100, cx["re"] / g["re"] * 100
         f1, f0 = fd["be_next"] / g["be_next"] * 100, fd["re"] / g["re"] * 100
         txt = f"Capital expenditure is {c1:.2f}% of GDP against {c0:.2f}% in RE-{P}, while the deficit moves to {f1:.1f}% from {f0:.1f}%."
-        txt += (" Raising investment while borrowing less is a commendable combination." if c1 > c0 + 0.005 and f1 < f0 else
+        txt += (" **Raising investment while borrowing less** is a commendable combination." if c1 > c0 + 0.005 and f1 < f0 else
                 " Investment holds its share of the economy while the deficit narrows, which is a creditable balance." if c1 >= c0 - 0.05 and f1 <= f0 else
                 " Investment gives up some ground, so the growth push rests more on private and State spending.")
         bullet(doc, txt, lead="Priorities.")
     if hit:
         rest = len(asks) - len(hit)
         bullet(doc, f"The Speech names {len(asks)} outlays of Rs 50 crore or more. {'All' if not rest else len(hit)} can be traced to a scheme line: Rs {inr(tot)} crore announced, Rs {inr(prov)} crore provided in {C}."
-               + (" The demand impulse this year is therefore small, and later Budgets decide how much of the plan is delivered." if prov / tot < 0.25 else " That gives the programmes a credible start."), lead="Funding.")
+               + (" **The demand impulse this year is therefore small**, and later Budgets decide how much of the plan is delivered." if prov / tot < 0.25 else " That gives the programmes a credible start."), lead="Funding.")
     if any(k["be"] for k in kept):
         used = sum(k["re"] for k in kept if k["be"]) / sum(k["be"] for k in kept)
         budgeted = [k for k in kept if k["used"] is not None]
         slow = [k for k in budgeted if k["used"] < 0.4]
         bullet(doc, f"Of the outlays named in the {P} Speech that carry a scheme line, {used * 100:.0f}% of the first-year budget is expected to be spent (RE over BE)."
-               + (f" {join_and(k['name'] for k in slow[:3])} {'has' if len(slow[:3]) == 1 else 'have'} barely started, so first-year provisions for new schemes deserve a discount." if slow else " That is a good record and supports this year's plans."), lead="Track record.")
+               + (f" {join_and(k['name'] for k in slow[:3])} {'has' if len(slow[:3]) == 1 else 'have'} barely started, so **first-year provisions for new schemes deserve a discount**." if slow else " That is a good record and supports this year's plans."), lead="Track record.")
     far = long_dated(text, year)
     if far:
         n = len(far)

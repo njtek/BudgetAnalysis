@@ -5,7 +5,7 @@ from pathlib import Path
 from docx import Document
 
 from budget import analysis as AN, markets, report, sectors
-from budget.datapoints import split
+from budget.datapoints import rich
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEECH = "\n".join([
@@ -16,11 +16,20 @@ SPEECH = "\n".join([
 ])
 
 
-def test_datapoints_not_first_words():
-    t = "Fiscal deficit for FY27 projected at 4.3% of GDP or Rs 16.96 lakh cr, vs 4.4%"
-    data = [c for c, d in split(t) if d]
-    assert data == ["4.3%", "Rs 16.96 lakh cr", "4.4%"]
-    assert split(t)[0] == ("Fiscal deficit for FY27 projected at ", False)
+def test_bold_is_the_marked_point_not_every_figure():
+    from docx import Document
+    p = Document().add_paragraph()
+    rich(p, "Interest grows 10.2% against 10.1%, so **the bill keeps outrunning the economy**. A stray ** goes.")
+    assert [r.text for r in p.runs if r.bold] == ["the bill keeps outrunning the economy"]
+    assert "**" not in p.text and "10.2%" in p.text
+
+
+def test_speech_extract_marks_one_change():
+    from budget.analyst import mark_key
+    assert mark_key("It is proposed to reduce the tariff rate on goods for personal use from 20 per cent to 10 per cent.") == \
+        "It is proposed to **reduce the tariff rate on goods for personal use from 20 per cent to 10 per cent**."
+    assert mark_key("The Budget proposes a scheme with an outlay of Rs 10,000 crore over the next 5 years.").count("**") == 2
+    assert "**" not in mark_key("Returns can be filed till 31st July. The limit is 1 crore rupees.")
 
 
 def test_markets_direction_and_names():

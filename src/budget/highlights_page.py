@@ -165,7 +165,7 @@ def summary_table(doc, year, parsed):
 
 
 def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, live=None) -> list[list[tuple[str, str]]]:
-    """Each bullet = list of (text, style); style '' plain, 'key' orange bold, 'take' bold italic."""
+    """Each bullet = list of (text, style); style 'key' = the point of the bullet, set bold; 'take' = our reading; '' plain."""
     from .detail import gdp_table
     v = values(parsed)
     g = parsed["items"].get("gdp", {}) or {}
@@ -175,7 +175,7 @@ def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, li
     # 1 GDP growth assumption
     if gt.get(year) and gt.get(year - 1) and gt.get(year - 2):
         gc, gp = gt[year] / gt[year - 1] - 1, gt[year - 1] / gt[year - 2] - 1
-        out.append([(f"{C} nominal GDP growth assumed at {gc * 100:.2f}%", "key"),
+        out.append([(f"{C} nominal GDP growth assumed at {gc * 100:.2f}%", ""),
                     (f" vs {gp * 100:.2f}% in {P}.", "")])
         if parsed["items"].get("fiscal_deficit", {}).get("be_next"):
             r = parsed["items"]["fiscal_deficit"]["be_next"] / gt[year] * 100
@@ -227,7 +227,7 @@ def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, li
     # 6 capex
     cx = v.get("capital_expenditure", {})
     if cx.get("re") and cx.get("be"):
-        seg = [(f"Capex for {P} revised to Rs {A.lakh(cx['re'])} lakh cr from Rs {A.lakh(cx['be'])} lakh cr in BE.", "key")]
+        seg = [(f"Capex for {P} revised to Rs {A.lakh(cx['re'])} lakh cr from Rs {A.lakh(cx['be'])} lakh cr in BE.", "")]
         out.append(seg)
     if cx.get("be_next") and cx.get("re"):
         out.append([(f"Centre's capex growth for BE-{C} at {(cx['be_next'] / cx['re'] - 1) * 100:.1f}%", "key"),
@@ -250,7 +250,7 @@ def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, li
     ip, rr = v.get("interest_payments", {}), v.get("revenue_receipts", {})
     if all(ip.get(k) and rr.get(k) for k in ("be_next", "re")):
         a, b = ip["be_next"] / rr["be_next"], ip["re"] / rr["re"]
-        seg = [(f"Interest payments take {a * 100:.1f}% of revenue receipts in BE-{C} (RE {P}: {b * 100:.1f}%).", "")]
+        seg = [(f"Interest payments take {a * 100:.1f}% of revenue receipts", "key"), (f" in BE-{C} (RE {P}: {b * 100:.1f}%).", "")]
         out.append(seg)
     # 10 disinvestment
     di = v.get("disinvestment", {})
@@ -281,10 +281,7 @@ def add_page(doc, year, parsed, detail, extras=None, market=None, speeches=None,
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         p.paragraph_format.space_after = Pt(3)
         for text, style in segs:
-            if style == "take":
-                p.add_run(text)
-            else:
-                rich(p, text)
+            rich(p, f"**{text}**" if style == "key" else text)
     from . import speech_insights
     speech_insights.section(doc, year, speeches, detail, parsed)
     summary_table(doc, year, parsed)
