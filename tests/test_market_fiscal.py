@@ -184,3 +184,12 @@ def test_reason_follows_the_announcement():
     assert sectors.reason("I propose to raise the STT on Futures to 0.05 percent.", "Negative") == "Costlier trades can cut volumes and fee income"
     assert sectors.reason("I propose to fully exempt customs duties on 25 critical minerals.", "Positive") == "Lower import duty cuts input costs"
     assert sectors.reason("A Committee will review the sector.", "Neutral") == "The direct effect is not clear yet"
+
+
+def test_first_page_states_the_unit():
+    from docx import Document
+    from budget import report
+    parsed = json.loads((ROOT / "data/parsed/2026.json").read_text())
+    text = [p.text for p in Document(io.BytesIO(report.to_bytes(report.build(2026, parsed, {"sections": {}}, {2026: parsed})))).paragraphs]
+    unit = next(i for i, t in enumerate(text) if "Rs Cr (Rs crore)" in t)
+    assert unit < text.index("Highlights")  # on the cover, before the first section

@@ -2,7 +2,7 @@
 import re as _re
 
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Inches, Pt, RGBColor
@@ -178,6 +178,11 @@ def cover(doc, year, parsed):
     setfont(r, FONT)
     rule(p, "bottom", 8, ORANGE_HEX, 6)
     _para_h(doc, "Budget at a Glance")
+    p = doc.paragraphs[-1]
+    p.paragraph_format.tab_stops.add_tab_stop(Inches(W), WD_TAB_ALIGNMENT.RIGHT)
+    r = p.add_run("\tAll figures in Rs Cr (Rs crore) unless stated")
+    r.font.size, r.font.color.rgb = Pt(10), GREYTXT
+    setfont(r, FONT)
     kpi_strip(doc, _tile_vals(parsed))
     t = doc.add_table(rows=2, cols=2)  # filled by contents() once every section exists
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
