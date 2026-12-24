@@ -54,7 +54,7 @@ def cesses(doc, year, detail):
     if comp:
         c = comp[0]
         txt = f"GST compensation cess collected {_cr(c['actual'])} in Actual-{A}, was budgeted at {_cr(c['be'])} for {P} and is revised to {_cr(c['re'])}"
-        txt += f", and is set at nil for {C}." if not c["be_next"] else f"; BE-{C} is {_cr(c['be_next'])}."
+        txt += f", and is **set at nil for {C}**." if not c["be_next"] else f"; BE-{C} is {_cr(c['be_next'])}."
         tr = (detail.get("trends") or {})
         b2b = (tr.get("rows") or {}).get("gst_comp_borrowing")
         if b2b and any(b2b):
@@ -127,7 +127,7 @@ def maturity(doc, year, detail):
            + (f", plus a provision of {_lc(t['switching_buyback'])} for switching and buy-backs" if t.get("switching_buyback") else "")
            + (f" and {_lc(spl)} of special bonds issued to the Food Corporation of India" if spl else "") + ".")
     if gb and gb[-1]:
-        txt += f" Gross market borrowing is budgeted at {_lc(gb[-1])}, so repayments absorb {(t.get('total_market') or total) / gb[-1] * 100:.0f}% of it and net borrowing is the balance."
+        txt += f" Gross market borrowing is budgeted at {_lc(gb[-1])}, so **repayments absorb {(t.get('total_market') or total) / gb[-1] * 100:.0f}% of it** and net borrowing is the balance."
     txt += f" The heaviest month is {biggest[0]}, at {_lc(biggest[1])}; the market has to absorb the matching supply and reinvestment flows around those dates."
     para(doc, txt)
     _img(doc, charts.grouped([m for m, _ in mon], {"Redemptions": [v for _, v in mon]}, f"Scheduled redemptions by month, {C} (Rs lakh crore)", fmt="0.00"))
