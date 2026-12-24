@@ -6,6 +6,7 @@ from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.hyperlink import Hyperlink
 
 ROOT = Path(__file__).resolve().parents[2]
 COLS = [("actual", "Actual"), ("be", "BE"), ("re", "RE"), ("be_next", "BE (next)")]
@@ -100,8 +101,9 @@ def add_comparison(wb, parsed: dict, col: str, unit: str):
 def add_vs_prev(wb, parsed: dict, unit: str):
     """For each year Y's file: Current BE (be_next) vs Prev BE (be) and Prev RE (re).
     Info column: Actual of Y-2 (actual). One BAG file holds all four columns."""
-    years = sorted(parsed)
+    years = sorted(parsed, reverse=True)
     ws = wb.create_sheet("BE vs Prev BE-RE", 2)
+    ws.block_cols = {y: 2 + i * 6 for i, y in enumerate(years)}
     _title(ws, "Current BE vs previous year's BE and RE", unit)
     keys = list(dict.fromkeys(k for y in years for k in parsed[y]["items"]))
     _header(ws, 5, ["Item"])
@@ -132,10 +134,11 @@ def add_vs_prev(wb, parsed: dict, unit: str):
 
 def add_gdp_share(wb, parsed: dict):
     """Each year's BAG items as % of nominal GDP (live formulas) with pp change vs prev RE and prev BE."""
-    years = [y for y in sorted(parsed) if parsed[y]["items"].get("gdp", {}).get("be_next")]
+    years = [y for y in sorted(parsed, reverse=True) if parsed[y]["items"].get("gdp", {}).get("be_next")]
     if not years:
         return
     ws = wb.create_sheet("% of GDP", 3)
+    ws.block_cols = {y: 2 + i * 6 for i, y in enumerate(years)}
     _title(ws, "Budget items as % of nominal GDP", "Percent of GDP; pp = percentage points. Year-to-year comparisons use this sheet.")
     keys = [k for k in dict.fromkeys(k for y in years for k in parsed[y]["items"]) if k != "gdp"]
     for i, y in enumerate(years):
@@ -165,36 +168,127 @@ def add_gdp_share(wb, parsed: dict):
     _widths(ws, n=1 + 6 * len(years))
 
 
-def build_workbook(parsed: dict, col: str = "be_next", unit: str = "Rs crore (as published)") -> Workbook:
-    """parsed: {year: {"items": {...}, "missing": [...]}}"""
+LINK = Font(name="Arial", size=12, underline="single", color="0563C1")
+# sheet: (group, what it shows, source)
+ABOUT = {
+    "Comparison": ("Summary", "Budget at a Glance items side by side for every year", "Budget at a Glance"),
+    "BE vs Prev BE-RE": ("Summary", "Current BE against the previous year's BE and RE", "Budget at a Glance"),
+    "% of GDP": ("Summary", "The same items as a share of GDP", "Budget at a Glance"),
+    "Revenue": ("Revenue", "Tax by type, non-tax revenue, States' share and capital receipts", "Receipt Budget"),
+    "Receipts Trend": ("Revenue", "Receipts, borrowing and deficits, one column per year", "Receipt Budget"),
+    "Cesses": ("Revenue", "Each cess and surcharge", "Receipt Budget"),
+    "Expenditure": ("Expenditure", "Spending by type, capital part and subsidies", "Expenditure Profile"),
+    "Ministries": ("Expenditure", "All ministries and departments", "Expenditure Profile"),
+    "Schemes": ("Expenditure", "Every scheme, with filters by year and type", "Expenditure Profile"),
+    "States": ("Expenditure", "Tax devolution by State, grants and loans", "Receipt Budget, Expenditure Profile"),
+}
+TABS = {"Summary": NAVY, "Revenue": "548235", "Expenditure": "C55A11", "Budget at a Glance by year": "7F7F7F"}
+
+
+def _link(ws, ref, sheet, text=None, target="A1"):
+    c = ws[ref]
+    if text is not None:
+        c.value = text
+    ws[ref].hyperlink = Hyperlink(ref=ref, location=f"'{sheet}'!{target}", display=str(c.value))
+    c.font = LINK
+
+
+def _span(years):
+    """'FY20-FY23, FY25' from FY start years."""
+    runs = []
+    for y in sorted(years):
+        if runs and y == runs[-1][1] + 1:
+            runs[-1][1] = y
+        else:
+            runs.append([y, y])
+    return ", ".join(_fy(a) if a == b else f"{_fy(a)}-{_fy(b)}" for a, b in runs)
+
+
+def mismatches(parsed: dict, details: dict) -> list:
+    """Years whose Budget at a Glance total expenditure differs from Expenditure Profile Statement 1 in any column."""
+    bad = []
+    for y, p in parsed.items():
+        a = p["items"].get("total_expenditure") or {}
+        b = ((details.get(y) or {}).get("summary") or {}).get("total_through_budget") or {}
+        if any(a.get(k) and b.get(k) and abs(a[k] / b[k] - 1) > 0.005 for k, _ in COLS):
+            bad.append(y)
+    return sorted(bad)
+
+
+def add_navigation(wb, parsed: dict, unit: str, covers: dict):
+    """Linked contents on the Cover, and on each sheet a link back plus jumps to each Budget year."""
+    ws = wb["Cover"]
+    _header(ws, 7, ["Sheet", "What it shows", "Years", "Source"])
+    ws["A3"], ws["A3"].font = "Click a sheet name to open it. Every sheet has a link back here.", BODY
+    r, group = 7, None
+    by_fy = {_fy(y): y for y in parsed}
+    for name in wb.sheetnames[1:]:
+        s = wb[name]
+        if name in ABOUT:
+            g, text, src = ABOUT[name]
+            years = covers.get(name) or list(getattr(s, "block_cols", None) or parsed)
+        else:
+            g, text, src, years = "Budget at a Glance by year", f"Budget at a Glance, {name}", "Budget at a Glance", [by_fy[name]]
+        if g != group:
+            group, r = g, r + 1
+            for c in range(1, 5):
+                cell = ws.cell(row=r, column=c, value=g if c == 1 else None)
+                cell.font, cell.border, cell.fill = HDR, BOX, PatternFill("solid", fgColor=MID)
+        r += 1
+        for c, v in enumerate((name, text, _span(years), src), 1):
+            _body(ws, r, c, v)
+        _link(ws, f"A{r}", name)
+        s.sheet_properties.tabColor = TABS[g]
+        _link(s, "A3", "Cover", "\u2190 Contents")
+        jumps = {y: f"{get_column_letter(c)}4" for y, c in getattr(s, "block_cols", {}).items()}
+        jumps = jumps or {y: f"A{n}" for y, n in getattr(s, "year_rows", {}).items()}
+        if len(jumps) > 1:
+            for c, (y, target) in enumerate(jumps.items(), 2):
+                _link(s, f"{get_column_letter(c)}3", name, f"Go to {_fy(y)}", target)
+    ws.freeze_panes = "A8"
+    for col, w in zip("ABCD", (30, 72, 26, 40)):
+        ws.column_dimensions[col].width = w
+
+
+def build_workbook(parsed: dict, col: str = "be_next", unit: str = "Rs crore (as published)", details: dict | None = None) -> Workbook:
+    """parsed: {year: {"items": {...}, "missing": [...]}}; details: {year: detail.load(year)} adds revenue and expenditure sheets."""
+    from . import excel_detail
     wb = Workbook()
     ws = wb.active
     ws.title = "Cover"
-    _title(ws, "Union Budget Analysis", "Source: indiabudget.gov.in, Budget at a Glance")
+    _title(ws, "Union Budget Analysis", "Source: indiabudget.gov.in")
     ws["A4"] = "Years covered"
     ws["B4"] = ", ".join(_fy(y) for y in sorted(parsed))
     ws["A5"] = "Figures"
-    ws["B5"] = unit
+    ws["B5"] = unit + ". BE = budget estimate, RE = revised estimate"
     for a in ("A4", "A5"):
         ws[a].font = Font(name="Arial", size=12, bold=True, color=NAVY)
     for b in ("B4", "B5"):
         ws[b].font = BODY
-    ws.column_dimensions["A"].width = 24
-    ws.column_dimensions["B"].width = 60
     add_comparison(wb, parsed, col, unit)
     add_vs_prev(wb, parsed, unit)
     add_gdp_share(wb, parsed)
+    gdp = {y: [(p["items"].get("gdp") or {}).get(k) for k, _ in COLS] for y, p in parsed.items()}
+    covers = excel_detail.add_all(wb, details or {}, unit, gdp)
     for y in sorted(parsed, reverse=True):
         add_year_sheet(wb, y, parsed[y], unit)
+    add_navigation(wb, parsed, unit, covers)
+    for y in mismatches(parsed, details or {}):
+        text = (f"Check {_fy(y)}: Budget at a Glance columns do not match the Expenditure Profile (total expenditure differs). "
+                "Use the Revenue and Expenditure sheets for that year.")
+        for s in (ws, wb[_fy(y)]):
+            c = s.cell(row=s.max_row + 2, column=1, value=text)
+            c.font = Font(name="Arial", size=12, bold=True, color="C00000")
     return wb
 
 
 def export(years: list[int], out: Path | None = None, parsed_dir: Path | None = None, col: str = "be_next") -> Path:
     d = parsed_dir or ROOT / "data" / "parsed"
     parsed = {y: json.loads((d / f"{y}.json").read_text()) for y in years}
+    details = {y: json.loads(p.read_text()) for y in years if (p := d / f"{y}_detail.json").exists()}
     out = out or ROOT / "data" / "out" / f"budget_{min(years)}-{max(years)}.xlsx"
     out.parent.mkdir(parents=True, exist_ok=True)
-    build_workbook(parsed, col).save(out)
+    build_workbook(parsed, col, details=details).save(out)
     return out
 
 
