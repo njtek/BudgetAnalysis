@@ -24,27 +24,35 @@ def test_money_named():
     assert got == {"Chip Growth Fund": 10000, "Rural Roads Mission": 6000, "City economic regions (CER)": 5000}
 
 
-def test_theme_shift_and_match_with_money():
-    cur, prev = I.theme_rates(NEW), I.theme_rates(OLD)
-    k = "Manufacturing and technology"
-    assert cur[k] > prev[k] and cur["Farms and villages"] < prev["Farms and villages"]
-    mins = [{"name": "Ministry of Electronics and Information Technology", "re": 100.0, "be_next": 101.0},
-            {"name": "Department of Rural Development", "re": 100.0, "be_next": 130.0}]
-    read = {r["theme"]: r["read"] for r in I.words_and_money(cur, prev, mins, 0.08)}
-    assert read == {k: "More words, slower money", "Farms and villages": "Quiet spending"}
-    assert I.theme_rates("1. Too short.") == {}
+DETAIL = {"cs_schemes": [{"name": "Chip-Growth Fund CENTRAL SECTOR SCHEMES", "actual": 0, "be": 0, "re": 0, "be_next": 500.0},
+                         {"name": "Rural Roads Mission", "actual": 900.0, "be": 2000.0, "re": 500.0, "be_next": 2400.0}]}
+
+
+def test_announced_money_against_provision():
+    got = {a["name"]: a for a in I.funded(NEW, DETAIL)}
+    assert got["Chip Growth Fund"]["be"] == 500.0 and got["Chip Growth Fund"]["years"] == 5 and "against 20%" in got["Chip Growth Fund"]["read"]
+    assert got["Rural Roads Mission"]["read"].startswith("Well funded")
+    assert got["City economic regions (CER)"]["be"] is None
+    kept = I.follow_through(NEW, DETAIL)
+    assert {k["name"]: k["used"] for k in kept} == {"Chip Growth Fund": None, "Rural Roads Mission": 0.25}
+    assert [k["read"] for k in kept if k["used"]] == ["Barely started; provision raised"]
+
+
+def test_long_dated_and_delivery():
+    t = "1. I propose a tax holiday till 2040 for new plants. Text follows here.\n2. Exemption from duty for 2 years is proposed.\n3. The GDP will grow till 2047.\n"
+    assert [(r["para"], r["years"]) for r in I.long_dated(t, 2030)] == [(1, 10)]
 
 
 def _heads(speeches):
-    doc = report.build(2030, PARSED, {"sections": {}}, {2030: PARSED}, speech=speeches.get(2030), speeches=speeches)
+    doc = report.build(2030, PARSED, {"sections": {}}, {2030: PARSED}, speech=speeches.get(2030), speeches=speeches, detail=DETAIL)
     d = Document(io.BytesIO(report.to_bytes(doc)))
     return [p.text for p in d.paragraphs if p.style.name == "Heading 1"], "\n".join(p.text for p in d.paragraphs)
 
 
 def test_section_works_for_any_budget_year():
     """A future year needs no code change: with last year's speech, without it, and before the speech is out."""
-    heads, text = _heads({2029: OLD, 2030: NEW})
-    assert "What the Speech Says" in heads and "FY31 against FY30" in text
+    heads, text = _heads({2029: NEW, 2030: NEW})
+    assert "Reading the Budget Speech" in heads and "Track record." in text
     heads, text = _heads({2030: NEW})
-    assert "What the Speech Says" in heads and "against FY30" not in text
-    assert "What the Speech Says" not in _heads({2029: OLD})[0]
+    assert "Reading the Budget Speech" in heads and "Track record." not in text
+    assert "Reading the Budget Speech" not in _heads({2029: OLD})[0]

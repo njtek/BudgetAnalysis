@@ -17,7 +17,7 @@ def test_workbook(tmp_path):
     wb = build_workbook(parsed)
     assert wb.sheetnames == ["Cover", "Comparison", "BE vs Prev BE-RE", "FY26", "FY25"]
     ws = wb["Comparison"]
-    assert ws["B5"].value == 110.0 and ws["D5"].value.startswith("=IF(")
+    assert ws["B4"].value == "FY26" and ws["B5"].value == 130.0 and ws["C5"].value == 110.0 and ws["D5"].value.count("B5/C5") == 1 and ws["D5"].value.startswith("=IF(")
     assert ws["A5"].font.name == "Arial"
     assert ws["A4"].fill.fgColor.rgb.endswith("1F3864")
     assert ws.freeze_panes == "B5"
@@ -27,15 +27,15 @@ def test_export(tmp_path):
     for y in (2024, 2025):
         (tmp_path / f"{y}.json").write_text(json.dumps(_p(y, 5.0)))
     out = export([2024, 2025], tmp_path / "x.xlsx", tmp_path)
-    assert load_workbook(out)["FY25"]["B5"].value == 4
+    assert [load_workbook(out)["FY25"][f"{c}5"].value for c in "BCDE"] == [15, 5, 5, 4]
 
 
 def test_vs_prev():
     ws = build_workbook({2024: _p(2024, 100.0), 2025: _p(2025, 120.0)})["BE vs Prev BE-RE"]
-    # newest year block first: actual, prev BE, prev RE, current BE (be_next)
-    assert [ws[f"{c}6"].value for c in "BCDE"] == [119.0, 120.0, 120.0, 130.0]
-    assert "E6/C6" in ws["F6"].value and "E6/D6" in ws["G6"].value
-    assert "FY24" in ws["B5"].value
+    # newest year block first; within it current BE, prev RE, prev BE, actual
+    assert [ws[f"{c}6"].value for c in "BCDE"] == [130.0, 120.0, 120.0, 119.0]
+    assert "B6/C6" in ws["F6"].value and "B6/D6" in ws["G6"].value
+    assert "FY24" in ws["E5"].value
 
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "parsed"
@@ -58,9 +58,9 @@ def test_revenue_and_expenditure_sheets(full):
                                     "Expenditure", "Ministries", "Schemes", "States"]
     rev, exp = full["Revenue"], full["Expenditure"]
     assert rev["B4"].value == "Budget FY27"
-    assert rev.cell(_row(rev, "Corporation tax"), 5).value == 1231000.0
-    assert exp.cell(_row(exp, "Total expenditure"), 5).value == 5347314.81
-    assert exp.cell(_row(exp, "Food"), 5).value == 227629.0
+    assert rev.cell(_row(rev, "Corporation tax"), 2).value == 1231000.0
+    assert exp.cell(_row(exp, "Total expenditure"), 2).value == 5347314.81
+    assert exp.cell(_row(exp, "Food"), 2).value == 227629.0
     m = full["Ministries"]
     assert not any(str(m.cell(r, 1).value).isdigit() for r in range(6, m.max_row + 1))
 
@@ -104,7 +104,7 @@ def _next_year(detail):
 def test_next_budget_rolls_forward():
     wb = _next_year(lambda d: d)
     for name in ("Revenue", "Expenditure", "Ministries"):
-        assert wb[name]["B4"].value == "Budget FY28" and wb[name]["E5"].value == "BE FY28"
+        assert wb[name]["B4"].value == "Budget FY28" and wb[name]["B5"].value == "BE FY28"
     assert "FY28" in wb.sheetnames
 
 

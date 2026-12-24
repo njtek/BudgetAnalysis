@@ -1,14 +1,17 @@
 """Chart specs (native, editable Word charts). Each function returns an nchart.Chart; report code inserts it."""
 from .metrics import fy, label, trend
-from .nchart import Chart
+from .nchart import PAL, Chart
 from .norm import short
 
 NAVY, MID, LIGHT, PALE = "1F3888", "2457C5", "9DC3E6", "DDEBF7"
 ORANGE, PEACH = "C55A11", "F4B183"
 GREEN, RED, AMBER, GREY = NAVY, ORANGE, MID, "A6A6A6"  # positive / negative / in-between / n.a. in the two-colour scheme
-LINES = [NAVY, ORANGE, "5B9BD5", "7F7F7F", PEACH, MID]  # far-apart hues, so thin lines stay easy to tell apart
-SHADES = [NAVY, MID, LIGHT, ORANGE, PEACH, "7F9FBF", "5B9BD5"]
-CMP = ["BDD7EE", LIGHT, MID, ORANGE]
+LINES = SHADES = PAL  # one series palette everywhere, in a fixed order
+CMP = ["C9D3E3", "9DC3E6", "5B9BD5", NAVY]  # periods, oldest to newest: light to dark
+
+
+def _hue(i, name=""):
+    return PAL[-1] if name.startswith("Other (cash") else PAL[i % len(PAL)]
 
 
 def _norm(series: dict, gdp):
@@ -66,27 +69,27 @@ def long_series(by_year: dict, keys: list, title: str, ratio_pairs=None) -> Char
     ys = sorted({y for _, s, _ in sers for y in s})[-14:]
     out = []
     for i, (n, s, m) in enumerate(sers):
-        out.append((n.replace(" (% of GDP)", ""), [s[y][0] * m if y in s else None for y in ys], LINES[i % len(LINES)]))
-    return Chart("line", [fy(y) for y in ys], out, title, "0.0", axis_title="%" if not keys else "% of GDP" if has_gdp else "Rs lakh crore")
+        out.append((n.replace(" (% of GDP)", ""), [s[y][0] * m if y in s else None for y in ys], _hue(i)))
+    return Chart("line", [fy(y) for y in ys], out, title, "0.0", axis_title="" if not keys else "% of GDP" if has_gdp else "Rs lakh crore")
 
 
-def stacked(cols: list, series: dict, title: str, ylabel="Rs lakh crore", gdp: list | None = None) -> Chart | None:
+def stacked(cols: list, series: dict, title: str, ylabel="Rs lakh crore", gdp: list | None = None, total="Total") -> Chart | None:
     """gdp: nominal GDP per column; when given the chart shows % of GDP (year-to-year comparisons are normalised)."""
     series = _clean(series)
     if not series:
         return None
     if gdp:
         series, ylabel, fmt = _norm(series, gdp), "% of GDP", "0.0"
-        return Chart("stack", cols, [(k, v, SHADES[i % len(SHADES)]) for i, (k, v) in enumerate(series.items())], title, fmt, labels=False, axis_title=ylabel)
-    return Chart("stack", cols, [(k, [x / 1e5 for x in v], SHADES[i % len(SHADES)]) for i, (k, v) in enumerate(series.items())], title, "0.0", labels=False, axis_title=ylabel)
+        return Chart("stack", cols, [(k, v, _hue(i, k)) for i, (k, v) in enumerate(series.items())], title, fmt, axis_title=ylabel, total=total)
+    return Chart("stack", cols, [(k, [x / 1e5 for x in v], _hue(i, k)) for i, (k, v) in enumerate(series.items())], title, "0.0", axis_title=ylabel, total=total)
 
 
 def hbar(items: list, title: str, xlabel="Rs lakh crore", n=12) -> Chart | None:
     items = [(l, v) for l, v in items if v][:n]
     if not items:
         return None
-    return Chart("barh", [short(l, 48) for l, _ in items], [(xlabel, [v / 1e5 for _, v in items], MID)], title, "0.00",
-                 pcolors=[ORANGE if i == 0 else MID for i in range(len(items))])
+    return Chart("barh", [short(l, 48) for l, _ in items], [(xlabel, [v / 1e5 for _, v in items], PAL[0])], title, "0.00",
+                 axis_title=xlabel)
 
 
 def lines(years: list, series: dict, title: str, kinds: list | None = None, ylabel="Rs lakh crore", gdp: list | None = None) -> Chart | None:
@@ -95,22 +98,30 @@ def lines(years: list, series: dict, title: str, kinds: list | None = None, ylab
         return None
     cats = [fy(y) + (f" {k}" if k in ("RE", "BE") else "") for y, k in zip(years, kinds or [""] * len(years))]
     if gdp:
-        return Chart("line", cats, [(k, v, LINES[i % len(LINES)]) for i, (k, v) in enumerate(_norm(series, gdp).items())], title, "0.0", axis_title="% of GDP")
-    return Chart("line", cats, [(k, [x / 1e5 for x in v], LINES[i % len(LINES)]) for i, (k, v) in enumerate(series.items())], title, "0.0", axis_title=ylabel)
+        return Chart("line", cats, [(k, v, _hue(i, k)) for i, (k, v) in enumerate(_norm(series, gdp).items())], title, "0.0", axis_title="% of GDP")
+    return Chart("line", cats, [(k, [x / 1e5 for x in v], _hue(i, k)) for i, (k, v) in enumerate(series.items())], title, "0.0", axis_title=ylabel)
 
 
 def stacked_pct(cols: list, series: dict, title: str) -> Chart | None:
     series = {k: v for k, v in series.items() if v and any(abs(x) > 0.05 for x in v)}
     if not series:
         return None
-    return Chart("stack", cols, [(k, v, SHADES[i % len(SHADES)]) for i, (k, v) in enumerate(series.items())], title, "0", labels=False, axis_title="% of fiscal deficit")
+    return Chart("stack", cols, [(k, v, _hue(i, k)) for i, (k, v) in enumerate(series.items())], title, "0", axis_title="% of deficit")
 
 
 def pct_lines(cols: list, series: dict, title: str, last_be=True, ylabel="% of GDP") -> Chart | None:
     series = {k: v for k, v in series.items() if v and any(x is not None for x in v)}
     if not series:
         return None
-    return Chart("line", cols, [(k, v, LINES[i % len(LINES)]) for i, (k, v) in enumerate(series.items())], title, "0.0", axis_title=ylabel)
+    flat = [x for v in series.values() for x in v if x is not None] if len(series) == 1 else []
+    lo = (min(flat) - (max(flat) - min(flat))) // 10 * 10 if flat else 0  # one labelled line: use the height for the movement
+    return Chart("line", cols, [(k, v, _hue(i, k)) for i, (k, v) in enumerate(series.items())], title, "0.0", axis_title=ylabel, vmin=lo if lo > 0 else None, height=2.0 if flat else None)
+
+
+def pct_bars(cols: list, series: dict, title: str) -> Chart | None:
+    """Paired bars of values already in %, each with its number on top."""
+    series = {k: v for k, v in series.items() if v and any(x is not None for x in v)}
+    return Chart("bar", cols, [(k, v, PAL[i % len(PAL)]) for i, (k, v) in enumerate(series.items())], title, "0.0", gap=45) if series else None
 
 
 def grouped(cols: list, series: dict, title: str, ylabel="Rs lakh crore", line: dict | None = None, scale=1e5, fmt="0.0", gdp: list | None = None) -> Chart | None:
@@ -118,8 +129,8 @@ def grouped(cols: list, series: dict, title: str, ylabel="Rs lakh crore", line: 
     if not series:
         return None
     if gdp:
-        return Chart("bar", cols, [(k, v, SHADES[i % len(SHADES)]) for i, (k, v) in enumerate(_norm(series, gdp).items())], title, "0.00", axis_title="% of GDP", labels=len(cols) * len(series) <= 24)
-    return Chart("bar", cols, [(k, [x / scale for x in v], SHADES[i % len(SHADES)]) for i, (k, v) in enumerate(series.items())], title, fmt, axis_title=ylabel, labels=len(cols) * len(series) <= 24)
+        return Chart("bar", cols, [(k, v, _hue(i, k)) for i, (k, v) in enumerate(_norm(series, gdp).items())], title, "0.0", axis_title="% of GDP")
+    return Chart("bar", cols, [(k, [x / scale for x in v], _hue(i, k)) for i, (k, v) in enumerate(series.items())], title, fmt, axis_title=ylabel)
 
 
 def growth_vs_gdp(labels: list, growth: list, colors: list, gdp_growth: float, title: str) -> Chart | None:
@@ -140,3 +151,20 @@ def hit_bars(labels: list, ratios: list, title: str, note="") -> Chart | None:
     lo = int(min(ratios) * 100 // 5 * 5) - 5
     return Chart("barh", labels, [("Actual as % of BE", [r * 100 for r in ratios], MID)], title, '0"%"', vmin=min(lo, 90), vmax=max(105, int(max(ratios) * 100) + 5),
                  pcolors=[GREEN if r >= 0.99 else AMBER if r >= 0.95 else RED for r in ratios], note=note)
+
+
+def contributions(rows: list, title: str, note="") -> Chart | None:
+    """Signed contributions that add up to a total: help in blue, harm in orange, the total in navy."""
+    if not rows:
+        return None
+    tot = sum(v for _, v in rows)
+    return Chart("barh", [k for k, _ in rows] + ["Change in the deficit"], [("pp of GDP", [round(v, 3) for _, v in rows] + [round(tot, 3)], PAL[0])], title, "+0.00;-0.00;0.00",
+                 pcolors=[PAL[0] if v < 0 else PAL[1] for _, v in rows] + [NAVY], note=note)
+
+
+def moves(labels: list, pcts: list, title: str, note="", highlight=()) -> Chart | None:
+    """Percentage moves, falls in orange and rises in blue; `highlight` names (the benchmark) are grey."""
+    if not labels:
+        return None
+    return Chart("barh", labels, [("Change, %", [round(p, 2) for p in pcts], PAL[0])], title, "+0.0;-0.0;0.0", note=note,
+                 pcolors=["8C96A3" if l in highlight else PAL[0] if p >= 0 else PAL[1] for l, p in zip(labels, pcts)])

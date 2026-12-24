@@ -1,6 +1,6 @@
 """Excel sheets from the Receipt Budget and Expenditure Profile (data/parsed/<year>_detail.json).
 
-details: {year: detail dict}. Column order in every block: actual (FY-2), BE (FY-1), RE (FY-1), BE (FY).
+details: {year: detail dict}. Every block shows the latest year first: BE (FY), RE (FY-1), BE (FY-1), actual (FY-2).
 """
 import re
 
@@ -9,7 +9,8 @@ from openpyxl.utils import get_column_letter as L
 
 from .excel import BOX, COLS, HDR, MID, NAVY, NUMFMT, PCT, _body, _fy, _header, _title, _widths
 
-C4 = [k for k, _ in COLS]
+C4 = ["actual", "be", "re", "be_next"]  # order of the four numbers in the stored tables
+SHOW = [C4.index(k) for k, _ in COLS]  # order of the columns in the sheets
 GROW = '=IF(OR({b}{r}="",{b}{r}=0,{c}{r}=""),"",{c}{r}/{b}{r}-1)'
 
 TAX = [("corporation_tax", "Corporation tax"), ("income_tax", "Income tax"), ("gst", "GST (incl. compensation cess)"),
@@ -64,7 +65,7 @@ def _blocks(wb, name, title, sub, years, lines, gdp=None, filt=False):
         ws.merge_cells(start_row=4, start_column=c0, end_row=4, end_column=c0 + w - 1)
         t = ws.cell(row=4, column=c0, value=f"Budget {_fy(y)}")
         t.font, t.fill, t.alignment = HDR, PatternFill("solid", fgColor=MID), Alignment(horizontal="center")
-        heads = [f"Actual {_fy(y - 2)}", f"BE {_fy(y - 1)}", f"RE {_fy(y - 1)}", f"BE {_fy(y)}", f"vs BE {_fy(y - 1)}", f"vs RE {_fy(y - 1)}"]
+        heads = [f"BE {_fy(y)}", f"RE {_fy(y - 1)}", f"BE {_fy(y - 1)}", f"Actual {_fy(y - 2)}", f"vs RE {_fy(y - 1)}", f"vs BE {_fy(y - 1)}"]
         for j, h in enumerate(heads + ([f"BE {_fy(y)}, % of GDP", f"vs RE {_fy(y - 1)} (pp)"] if gdp else [])):
             c = ws.cell(row=5, column=c0 + j, value=h)
             c.font, c.border, c.fill = HDR, BOX, PatternFill("solid", fgColor=NAVY)
@@ -81,11 +82,12 @@ def _blocks(wb, name, title, sub, years, lines, gdp=None, filt=False):
                 four = [vals.format(c=L(c0 + j)) for j in range(4)]
             else:
                 four = _vals(vals.get(y))
+                four = [four[k] for k in SHOW]
             for j, v in enumerate(four):
                 _body(ws, r, c0 + j, v, NUMFMT, **kw)
-            be, re_, cur = L(c0 + 1), L(c0 + 2), L(c0 + 3)
-            _body(ws, r, c0 + 4, GROW.format(b=be, c=cur, r=r), PCT, **kw)
-            _body(ws, r, c0 + 5, GROW.format(b=re_, c=cur, r=r), PCT, **kw)
+            cur, re_, be = L(c0), L(c0 + 1), L(c0 + 2)
+            _body(ws, r, c0 + 4, GROW.format(b=re_, c=cur, r=r), PCT, **kw)
+            _body(ws, r, c0 + 5, GROW.format(b=be, c=cur, r=r), PCT, **kw)
             if gdp:
                 g, p = f"{cur}${grow}", f"{re_}${grow}"
                 _body(ws, r, c0 + 6, f'=IF(OR({cur}{r}="",{g}=""),"",{cur}{r}/{g}*100)', "0.00", **kw)
@@ -94,7 +96,7 @@ def _blocks(wb, name, title, sub, years, lines, gdp=None, filt=False):
     if gdp:
         _body(ws, grow, 1, "Nominal GDP (reference)")
         for i, y in enumerate(years):
-            for j, v in enumerate(gdp.get(y) or [None] * 4):
+            for j, v in enumerate((gdp.get(y) or [None] * 4)[k] for k in SHOW):
                 _body(ws, grow, 2 + i * w + j, v, NUMFMT)
     if filt:
         ws.auto_filter.ref = f"A5:{L(ncol)}{last}"
@@ -168,7 +170,7 @@ def trend(wb, details, unit):
             for fy, i, k in ((y - 2, 0, "Actual"), (y - 1, 2, "RE"), (y, 3, "BE")):
                 if ab.get(key) and kinds.get(fy) == k:
                     data.setdefault(key, {}).setdefault(fy, ab[key][i])
-    fys = sorted(kinds)
+    fys = sorted(kinds, reverse=True)
     if not fys:
         return
     ws = wb.create_sheet("Receipts Trend")
@@ -273,7 +275,7 @@ def ministries(wb, details, unit):
         for j in range(4):
             _body(ws, r, c0 + j, f"=SUM({L(c0 + j)}6:{L(c0 + j)}{r - 2})", NUMFMT, bold=True)
         for j in (1, 2):
-            _body(ws, r, c0 + 3 + j, GROW.format(b=L(c0 + j), c=L(c0 + 3), r=r), PCT, bold=True)
+            _body(ws, r, c0 + 3 + j, GROW.format(b=L(c0 + j), c=L(c0), r=r), PCT, bold=True)
     return years
 
 
@@ -309,7 +311,7 @@ def schemes(wb, details, unit):
         return
     ws = wb.create_sheet("Schemes")
     _title(ws, "Scheme-wise allocation", f"{unit}, revenue plus capital. Use the filters to pick a Budget year or type. Source: Expenditure Profile, Statements 4A and 4B")
-    _header(ws, 4, ["Scheme", "Budget year", "Type", "Actual (2 years before)", "BE (previous year)", "RE (previous year)", "BE (Budget year)", "vs previous BE", "vs previous RE"])
+    _header(ws, 4, ["Scheme", "Budget year", "Type", "BE (Budget year)", "RE (previous year)", "BE (previous year)", "Actual (2 years before)", "vs previous RE", "vs previous BE"])
     r = 4
     ws.year_rows = {}
     for y in years:
@@ -328,10 +330,10 @@ def schemes(wb, details, unit):
                 r += 1
                 for c, v in enumerate([x["name"], _fy(y), kind], 1):
                     _body(ws, r, c, v)
-                for c, k in enumerate(C4, 4):
+                for c, (k, _) in enumerate(COLS, 4):
                     _body(ws, r, c, x.get(k), NUMFMT)
-                _body(ws, r, 8, GROW.format(b="E", c="G", r=r), PCT)
-                _body(ws, r, 9, GROW.format(b="F", c="G", r=r), PCT)
+                _body(ws, r, 8, GROW.format(b="E", c="D", r=r), PCT)
+                _body(ws, r, 9, GROW.format(b="F", c="D", r=r), PCT)
     ws.auto_filter.ref = f"A4:I{r}"
     ws.freeze_panes = "B5"
     ws.row_dimensions[4].height = 34
@@ -355,33 +357,33 @@ def states(wb, details, unit):
         be, re_ = st.get("be") or {}, st.get("re") or {}
         if be.get("states"):
             prev = {s["state"]: s["gross"] for s in re_.get("states") or []}
-            _header(ws, r, [f"Tax devolution, Budget {C}", f"Share {C}, %", f"RE {P}", f"BE {C}", f"vs RE {P}"])
+            _header(ws, r, [f"Tax devolution, Budget {C}", f"Share {C}, %", f"BE {C}", f"RE {P}", f"vs RE {P}"])
             r0 = r + 1
             for s in sorted(be["states"], key=lambda s: -s["gross"]):
                 r += 1
                 kw = {"band": r % 2 == 0}
                 _body(ws, r, 1, s["state"], **kw)
                 _body(ws, r, 2, s["share"], "0.000", **kw)
-                _body(ws, r, 3, prev.get(s["state"]), NUMFMT, **kw)
-                _body(ws, r, 4, s["gross"], NUMFMT, **kw)
-                _body(ws, r, 5, GROW.format(b="C", c="D", r=r), PCT, **kw)
+                _body(ws, r, 3, s["gross"], NUMFMT, **kw)
+                _body(ws, r, 4, prev.get(s["state"]), NUMFMT, **kw)
+                _body(ws, r, 5, GROW.format(b="D", c="C", r=r), PCT, **kw)
             r += 1
             _body(ws, r, 1, "All States", bold=True)
             for c, f in ((2, "0.000"), (3, NUMFMT), (4, NUMFMT)):
                 _body(ws, r, c, f"=SUM({L(c)}{r0}:{L(c)}{r - 1})", f, bold=True)
-            _body(ws, r, 5, GROW.format(b="C", c="D", r=r), PCT, bold=True)
+            _body(ws, r, 5, GROW.format(b="D", c="C", r=r), PCT, bold=True)
             r += 2
         tr = d.get("transfers") or {}
         if tr:
-            _header(ws, r, [f"Grants, loans and scheme transfers, Budget {C}", f"Actual {_fy(y - 2)}", f"BE {P}", f"RE {P}", f"BE {C}", f"vs RE {P}"])
+            _header(ws, r, [f"Grants, loans and scheme transfers, Budget {C}", f"BE {C}", f"RE {P}", f"BE {P}", f"Actual {_fy(y - 2)}", f"vs RE {P}"])
             for k, lab in TRANSFERS + [("total", "Total transfers other than devolution")]:
                 if k in tr:
                     r += 1
                     kw = {"bold": k == "total", "band": r % 2 == 0}
                     _body(ws, r, 1, lab, **kw)
-                    for c, v in enumerate(_vals(tr[k]), 2):
+                    for c, v in enumerate((_vals(tr[k])[i] for i in SHOW), 2):
                         _body(ws, r, c, v, NUMFMT, **kw)
-                    _body(ws, r, 6, GROW.format(b="D", c="E", r=r), PCT, **kw)
+                    _body(ws, r, 6, GROW.format(b="C", c="B", r=r), PCT, **kw)
             r += 2
     ws.freeze_panes = "B4"
     _widths(ws, first=56, rest=16, n=6)

@@ -5,7 +5,9 @@ from pathlib import Path
 
 from . import analyst
 from .datapoints import DATA
-from .highlights import split_paras
+from .highlights import gist, split_paras
+
+NOT_LENDING = re.compile(r"\bMAT\b|Minimum Alternate Tax|credit accumulation")  # tax credit is not bank credit
 
 CFG = Path(__file__).resolve().parents[2] / "configs" / "market_themes.json"
 ACTION = re.compile(r"\b(propos\w*|plan\w*|announc\w*|will|shall|seek\w*|introduc\w*|rais\w*|reduc\w*|exempt\w*|increas\w*|extend\w*|allow\w*|rationali[sz]\w*|levy|impose\w*|set up|establish\w*)\b", re.I)
@@ -18,9 +20,20 @@ def _kw(k):
     return re.compile(pat, 0 if k.isupper() and len(k) <= 5 else re.I)
 
 
+_RATE = r"(?:STT|tax|duty|cess|surcharge|rates?)"
+COSTS_MORE = re.compile(rf"\b(?:increas|rais|hik)\w*[^.]{{0,40}}\b{_RATE}\b|\b{_RATE}\b[^.]{{0,160}}\b(?:increased|raised|hiked)\b", re.I)
+
+
+WIDER = re.compile(r"\b(?:limits?|thresholds?|cover|cap)\b[^.]{0,120}\b(?:increas|rais|enhanc)\w*|\b(?:increas|rais|enhanc)\w*[^.]{0,40}\b(?:limits?|thresholds?|cover)\b", re.I)  # more room, not more tax
+
+
 def direction(text: str, fixed=None) -> str:
     if fixed:
         return fixed
+    if WIDER.search(text):
+        return "positive"
+    if COSTS_MORE.search(text) and not re.search(r"\breduc\w*", text, re.I):
+        return "negative"
     t, e = TIGHT.search(text), EASE.search(text)
     if t and (not e or t.start() < e.start()):
         return "negative"
@@ -31,10 +44,10 @@ def direction(text: str, fixed=None) -> str:
 
 def scan(text: str, cfg_path=None, per_theme=2, max_rows=14) -> list[dict]:
     themes = json.loads((cfg_path or CFG).read_text())["themes"]
-    paras = [(n, p) for n, p in split_paras(text) if len(p) > 60 and ACTION.search(p)]
+    paras = [(n, p) for n, p in split_paras(text) if len(p) > 60 and ACTION.search(p) and "forgone" not in p and not re.search(r"co- ?operative (?:society|societies|federation)|inter-cooperative", p, re.I)]
     best = {}
     for n, p in paras:  # assign each paragraph to its best-matching theme
-        scored = [(sum(1 for rx in [_kw(k) for k in t["kw"]] if rx.search(p)), i) for i, t in enumerate(themes)]
+        scored = [(0 if (t["theme"].startswith("Banking") and NOT_LENDING.search(p)) or (t["theme"].startswith("Foreign portfolio") and not re.search(r"\binvest\w*", p, re.I)) else sum(1 for rx in [_kw(k) for k in t["kw"]] if rx.search(p)), i) for i, t in enumerate(themes)]
         k, i = max(scored)
         if k:
             best.setdefault(i, []).append((k + len(DATA.findall(p)) * 0.5, n, p))
@@ -43,7 +56,7 @@ def scan(text: str, cfg_path=None, per_theme=2, max_rows=14) -> list[dict]:
         t = themes[i]
         for _, n, p in sorted(items, key=lambda x: -x[0])[:per_theme]:
             d = direction(p, t.get("fixed"))
-            out.append({"para": n, "theme": t["theme"], "segment": t["segment"], "text": analyst.third_person(p, 240), "signal": d.capitalize(),
+            out.append({"para": n, "theme": t["theme"], "segment": t["segment"], "text": analyst.third_person(gist(p, 260), 260), "signal": d.capitalize(),
                         "core": t["core"], "opp": t.get("opp", []), "note": t["note"],
                         "why": {"Positive": t.get("up_why", ""), "Negative": t.get("dn_why", "")}.get(d.capitalize(), "Direction depends on the final rules") or t["note"], "score": len(DATA.findall(p))})
     out.sort(key=lambda r: -r["score"])
@@ -57,4 +70,4 @@ def names_for(row) -> tuple[str, str]:
         return core, opp or "-"
     if row["signal"] == "Negative":
         return opp or "-", core
-    return "Depends on final rules", core
+    return (f"Could go either way: {core}" if core else "-"), "-"
