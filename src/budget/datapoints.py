@@ -1,4 +1,4 @@
-"""Highlight actual data points (amounts, percentages, rates, FY labels with numbers) in report text."""
+"""Find data points (amounts, percentages, dates) in text, and set the key part of a sentence in bold."""
 import re
 
 from docx.shared import Pt, RGBColor
@@ -16,36 +16,21 @@ SIGNAL = {"positive": BLUE, "supportive": BLUE, "benefit": BLUE, "realistic": NA
           "mixed": BLUE, "watch": BLUE, "conservative": BLUE, "neutral": GREY}
 
 
-def split(text: str) -> list[tuple[str, bool]]:
-    """[(chunk, is_data)] covering the whole text."""
-    out, pos = [], 0
-    for m in DATA.finditer(text):
-        s, e = m.span()
-        if not re.search(r"\d", m.group()) or (e - s < 2 and not m.group().strip().startswith(("Rs", "₹"))):
-            continue
-        if s > pos:
-            out.append((text[pos:s], False))
-        out.append((text[s:e], True))
-        pos = e
-    if pos < len(text):
-        out.append((text[pos:], False))
-    return out
+MARK = re.compile(r"\*\*(.+?)\*\*")
 
 
-def rich(paragraph, text: str, size=None, bold=False, italic=False, color=None):
-    """Add text to a paragraph; data points in bold navy."""
+def rich(paragraph, text: str, size=None, italic=False):
+    """Add text to a paragraph. The part between ** marks is set bold: use it for the point of a sentence, once at
+    most in a bullet, and never for a lone figure."""
     text = re.sub(r"(?<![\w.)\-])-(?=\d)", "\u2212", str(text))  # a true minus sign stays with its number at a line end
-    for chunk, is_data in split(text):
+    for i, chunk in enumerate(MARK.split(text)):
+        chunk = chunk.replace("**", "")
+        if not chunk:
+            continue
         r = paragraph.add_run(chunk)
+        r.bold, r.italic = bool(i % 2), italic
         if size:
             r.font.size = Pt(size)
-        r.italic = italic
-        if is_data:
-            r.bold, r.font.color.rgb = True, NAVY
-        else:
-            r.bold = bold
-            if color is not None:
-                r.font.color.rgb = color
     return paragraph
 
 

@@ -190,13 +190,13 @@ ORANGE = RGBColor(0xC5, 0x5A, 0x11)
 
 
 def add_point(doc, text, maxlen=300):
-    """Bullet in analyst style: third person; amounts, rates and dates in bold orange."""
+    """Bullet in analyst style: third person; the money or rate change it announces in bold."""
     t = analyst.third_person(text, maxlen)
     if not t:
         return
     p = doc.add_paragraph(style="List Bullet")
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    rich(p, t)
+    rich(p, analyst.mark_key(t))
 
 
 _FISCAL = re.compile(r"Revised Estimates?|fiscal deficit|non-debt receipts|debt[- ]to[- ]GDP|market borrowing|net tax receipts|fiscal consolidation", re.I)

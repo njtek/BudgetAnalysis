@@ -347,7 +347,7 @@ def market_reaction(doc, year, market, live=None):
         txt += f" ({nx:+.1f}%)."
         if wk is not None:
             txt += f" By {live['week_date'].day} {live['week_date']:%B} the index stood {abs(wk):.1f}% {'above' if wk >= 0 else 'below'} its pre-Budget close, " + \
-                   ("so the first reaction did not last." if wk * bench < 0 else "so the first reaction held.")
+                   ("so **the first reaction did not last**." if wk * bench < 0 else "so **the first reaction held**.")
         _bullet(doc, txt, lead="Staying power.")
     beat, lag = [n for n in sect if got[n][1] > bench + 0.5], [n for n in sect if got[n][1] < bench - 0.5]
     if beat or lag:
@@ -358,7 +358,7 @@ def market_reaction(doc, year, market, live=None):
     if bd:
         _bullet(doc, f"The 10-year benchmark G-sec price index {'gained' if bd[1] > 0 else 'lost'} {abs(bd[1]):.2f}% on {bd[0].day} {bd[0]:%B}"
                 + (", the first day bonds traded after the Budget" if bd[0] != day else "") + f". Yields therefore {'eased' if bd[1] > 0 else 'rose'}, "
-                + ("a sign that supply was no worse than feared." if bd[1] > 0 else "so the lower deficit ratio alone did not reassure bond buyers."), lead="Bonds.")
+                + ("a sign that supply was no worse than feared." if bd[1] > 0 else "so **the lower deficit ratio alone did not reassure bond buyers**."), lead="Bonds.")
     fx = live.get("inr")
     if fx:
         d = (fx[1] / fx[0] - 1) * 100

@@ -58,6 +58,22 @@ _TAIL = [
 ]
 
 
+_NUM = r"(?:Rs\.? ?)?\d[\d,.]*(?: ?(?:lakh crore|crores?|lakh|percent|per cent|%|years?|months?|days))"
+_KEY = [
+    re.compile(r"\b(?:reduce|raise|increase|enhance|extend|cut|lower)d?\b(?:(?!\b(?:and|which)\b)[^.;:]){3,110}?\bfrom (?:the )?(?:current |present |existing )?" + _NUM + r" to " + _NUM, re.I),
+    re.compile(r"\b(?:outlay|allocation|fund|corpus) of (?:up to )?" + _NUM + r"(?: over (?:the next |a period of )?\d+ years)", re.I),
+]
+
+
+def mark_key(t: str) -> str:
+    """Mark the change a Speech extract announces, so that it is set bold: a rate or limit moved from one level to
+    another, or an outlay. At most one mark; most extracts have none."""
+    for rx in _KEY:
+        if m := rx.search(t):
+            return f"{t[:m.start()]}**{m.group()}**{t[m.end():]}"
+    return t
+
+
 def _tidy(t: str) -> str:
     """Make a clipped speech extract read like a finished sentence."""
     t = t.replace("...", "").replace("\u2026", "").strip()
