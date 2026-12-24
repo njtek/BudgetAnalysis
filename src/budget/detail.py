@@ -3,7 +3,7 @@ subsidies) for a year from raw PDFs, cached as data/parsed/<year>_detail.json.""
 import json
 from pathlib import Path
 
-from . import expprofile, major, receipts, receipts_extra, expprofile_extra
+from . import deficit, expprofile, major, receipts, receipts_extra, expprofile_extra
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -48,7 +48,9 @@ def _add_base(out: dict, raw: Path) -> bool:
     for name, marker, fn in (("receipt.pdf", "abstract", lambda p: {"trends": receipts.trends(p), "abstract": receipts.abstract(p)}),
                              ("expenditure_profile.pdf", "ministries", expprofile.statements),
                              ("bag.pdf", "major_items", lambda p: {"major_items": major.read(p)}),
-                             ("bag.xlsx", "major_items", lambda p: {"major_items": major.read(p)})):
+                             ("bag.xlsx", "major_items", lambda p: {"major_items": major.read(p)}),
+                             ("bag.pdf", "financing", deficit.read),
+                             ("bag.xlsx", "financing", deficit.read)):
         p = raw / name
         if p.exists() and marker not in out:
             try:

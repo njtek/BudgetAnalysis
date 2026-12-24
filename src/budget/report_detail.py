@@ -8,7 +8,7 @@ from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 
 _LEAD = re.compile(r"^[\d.]+\s*")
-from . import analyst, charts, design, major
+from . import analyst, charts, deficit, design, major
 from . import norm as NC
 from .analyst import inr
 from .norm import gdp_cols, gdp_years
@@ -167,6 +167,37 @@ def spending_mix(doc, year, detail, gdp=None):
     if cap:
         note(doc, "Capital part of total expenditure: " + ", ".join(f"{h} {_n(cap[c])}" for h, c in zip(_cols(year), cols)))
     note(doc, "Source: Expenditure Profile, Statement 1.")
+
+
+def financing(doc, year, detail, details=None):
+    """How the fiscal deficit is funded, and the debt trend."""
+    rows_, total = deficit.rows(detail), (detail.get("financing") or {}).get("total")
+    C, P = fy(year), fy(year - 1)
+    if rows_:
+        g4 = NC.gdp_cols(year)
+        doc.add_heading("Deficit financing", 2)
+        headline(doc, deficit.headline(detail))
+        for _, lead, text in deficit.points(detail, year, C, P):
+            _bullet(doc, text, lead=lead + ".")
+        line = lambda label, r: [label] + [_n(r[c]) for c in deficit.COLS] + (NC.cells([r[c] for c in deficit.COLS], g4) if g4 else [])
+        body = [line(r["label"], r) for r in rows_.values()] + [line("Fiscal deficit", total)]
+        table(doc, ["Rs crore"] + _cols(year) + _gh(year, g4), body, title="Sources of financing the fiscal deficit", strong=[len(body) - 1])
+        note(doc, "Source: Union Budget, Budget at a Glance, Sources of Financing Fiscal Deficit." + (" pp = percentage points of GDP." if g4 else ""))
+        if g4 and g4[3] and g4[2]:
+            short = {"market": "Market borrowing", "tbill": "T-bills", "small_savings": "Small savings", "spf": "Provident funds", "other": "Other receipts", "external": "External debt", "cash": "Cash draw-down"}
+            add_image(doc, charts.shares([(short[k], r["be_next"] / g4[3] * 100, r["re"] / g4[2] * 100) for k, r in rows_.items()], f"BE-{C}", f"RE-{P}", "Deficit financing, % of GDP", n=7))
+    trend = [x for x in deficit.debt(detail, details) if x["fy"] <= year]
+    if not trend:
+        return
+    doc.add_heading("Government debt", 2)
+    for _, lead, text in deficit.debt_points(trend, year):
+        _bullet(doc, text, lead=lead + ".")
+    cats = [fy(x["fy"]) + (f" {x['kind']}" if x["kind"] != "Actual" else "") for x in trend]
+    add_image(doc, charts.Chart("line", cats, [("FRBM Act definition", [x["frbm"] for x in trend], charts.PAL[0]), ("Statement of Liabilities", [x["liabilities"] for x in trend], charts.PAL[1])],
+                                "Central government debt, % of GDP", "0.0", axis_title="% of GDP"))
+    table(doc, ["Year", "Estimate", "FRBM Act definition, % of GDP", "Statement of Liabilities, % of GDP"],
+          [[fy(x["fy"]), x["kind"], f"{x['frbm']:.1f}", f"{x['liabilities']:.1f}"] for x in trend[::-1]], title="Debt to GDP")
+    note(doc, "Source: Union Budget, Budget at a Glance, Trends in Debt.")
 
 
 def major_items(doc, year, detail, details=None):

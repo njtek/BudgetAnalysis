@@ -177,6 +177,8 @@ ABOUT = {
     "Comparison": ("Summary", "Budget at a Glance items side by side for every year", "Budget at a Glance"),
     "BE vs Prev BE-RE": ("Summary", "Current BE against the previous year's BE and RE", "Budget at a Glance"),
     "% of GDP": ("Summary", "The same items as a share of GDP", "Budget at a Glance"),
+    "Deficit Financing": ("Summary", "How the fiscal deficit is funded: borrowing, small savings, cash", "Budget at a Glance"),
+    "Debt Trend": ("Summary", "Central government debt as a share of GDP", "Budget at a Glance"),
     "Revenue": ("Revenue", "Tax by type, non-tax revenue, States' share and capital receipts", "Receipt Budget"),
     "Receipts Trend": ("Revenue", "Receipts, borrowing and deficits, one column per year", "Receipt Budget"),
     "Cesses": ("Revenue", "Each cess and surcharge", "Receipt Budget"),

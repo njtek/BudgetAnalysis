@@ -7,7 +7,7 @@ import re
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter as L
 
-from . import major
+from . import deficit, major
 from .excel import BOX, COLS, HDR, MID, NAVY, NUMFMT, PCT, _body, _fy, _header, _title, _widths
 
 C4 = ["actual", "be", "re", "be_next"]  # order of the four numbers in the stored tables
@@ -308,6 +308,42 @@ def major_gdp(wb, details, unit, gdp):
     return fys
 
 
+def financing(wb, details, unit, gdp):
+    years = _pick(details, "financing", lambda f: f and f.get("rows"))
+    if not years:
+        return
+    rows = {}
+    for y in years:
+        for k, r in deficit.rows(details[y]).items():
+            rows.setdefault(k, {})[y] = r
+    labels = {k: r["label"] for y in years[::-1] for k, r in deficit.rows(details[y]).items()}  # newest wording wins
+    lines = [(labels[k], rows[k], "") for k, _, _ in deficit.ITEMS if k in rows]
+    lines.append(("Fiscal deficit (total financing)", {y: details[y]["financing"]["total"] for y in years}, "total"))
+    ws = _blocks(wb, "Deficit Financing", "Sources of financing the fiscal deficit", f"{unit}, with % of GDP. Source: Budget at a Glance, Sources of Financing Fiscal Deficit", years, lines, gdp)
+    ws.cell(row=ws.max_row + 2, column=1, value="Blank = not shown separately: older Budgets include T-bills in market borrowings. A negative figure reduces the financing.").font = Font(name="Arial", size=11, italic=True)
+    return years
+
+
+def debt_trend(wb, details):
+    trend = deficit.debt({}, details)
+    if not trend:
+        return
+    ws = wb.create_sheet("Debt Trend")
+    _title(ws, "Central government debt, % of GDP", "Latest year first. Source: Budget at a Glance, Trends in Debt")
+    _header(ws, 4, ["Year", "Estimate", "FRBM Act definition", "Change, points", "Statement of Liabilities"])
+    for r, x in enumerate(trend[::-1], 5):
+        band = r % 2 == 0
+        _body(ws, r, 1, _fy(x["fy"]), band=band)
+        _body(ws, r, 2, x["kind"], band=band)
+        _body(ws, r, 3, x["frbm"], "0.0", band=band)
+        _body(ws, r, 4, f"=C{r}-C{r + 1}" if r < 4 + len(trend) else "", "+0.0;-0.0;0.0", band=band)
+        _body(ws, r, 5, x["liabilities"], "0.0", band=band)
+    ws.cell(row=6 + len(trend), column=1, value="The FRBM Act definition values external debt at current exchange rates and adds extra-budgetary liabilities.").font = Font(name="Arial", size=11, italic=True)
+    ws.freeze_panes = "B5"
+    _widths(ws, first=16, rest=24, n=5)
+    return [x["fy"] for x in trend]
+
+
 def _key(name):
     return re.sub(r"\W+", " ", re.sub(r"\(.*?\)", "", name)).strip().lower()
 
@@ -458,7 +494,8 @@ def add_all(wb, details: dict, unit: str, gdp: dict | None = None) -> tuple[dict
             ("Cesses", lambda: cesses(wb, details, unit)), ("Expenditure", lambda: expenditure(wb, details, unit, gdp)),
             ("Major Items", lambda: major_items(wb, details, unit, gdp)), ("Major Items % of GDP", lambda: major_gdp(wb, details, unit, gdp)),
             ("Ministries", lambda: ministries(wb, details, unit)), ("Schemes", lambda: schemes(wb, details, unit)),
-            ("States", lambda: states(wb, details, unit))]
+            ("States", lambda: states(wb, details, unit)),
+            ("Deficit Financing", lambda: financing(wb, details, unit, gdp)), ("Debt Trend", lambda: debt_trend(wb, details))]
     out, failed = {}, []
     for name, job in jobs:
         try:

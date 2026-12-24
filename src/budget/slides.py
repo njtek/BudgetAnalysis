@@ -10,6 +10,7 @@ from pptx.util import Pt
 from . import analysis as AN
 from . import highlights_page as hp
 from . import live_market as LM
+from . import deficit as DF
 from . import major as MI
 from . import pptx_kit as K
 from . import quality
@@ -311,6 +312,39 @@ class Deck:
         tx, gd, fd = self.val("tax_revenue_net"), self.gdp.get("be_next"), self.val("fiscal_deficit")
         K.strip(s, f"{'The cushion is thin' if prv - cur < 2 * tx / gd else 'There is some cushion'}: a 1% shortfall in net tax revenue adds Rs {inr(round(tx * 0.01, -2))} crore, or {tx / gd:.2f} points. It would take a {max((prv - cur) / (tx / gd), 0):.1f}% miss to wipe out this year's consolidation." if tx and gd and cut and cut > 0 else
                 "The path depends on revenue: any shortfall adds directly to the deficit unless spending is cut.")
+
+    def financing(self):
+        """How the fiscal deficit is funded."""
+        rows = DF.rows(self.detail)
+        if not rows:
+            return
+        total = self.detail["financing"]["total"]
+        s = self.slide("Deficit financing", DF.headline(self.detail), "Source: Union Budget, Budget at a Glance, Sources of Financing Fiscal Deficit.")
+        short = {"market": "Market borrowing", "tbill": "T-bills", "small_savings": "Small savings", "spf": "Provident funds", "other": "Other receipts", "external": "External debt", "cash": "Cash draw-down"}
+        num = lambda v: inr(v) if v >= 0 else f"({inr(-v)})"
+        body = [[short[k], num(r["be_next"]), num(r["re"]), num(r["be"]), f"{r['be_next'] / total['be_next'] * 100:.1f}%"] for k, r in rows.items()]
+        body.append(["Fiscal deficit", num(total["be_next"]), num(total["re"]), num(total["be"]), "100%"])
+        K.table(s, K.M, K.TOP, [2.0, 1.15, 1.15, 1.15, 0.85], ["Rs crore", self.BE, self.RE, self.PBE, "Share"], body, "Deficit financing", size=10.5, strong=[len(body) - 1], height=2.95)
+        K.chart(s, "barh", [short[k] for k in rows], [(self.BE, [r["be_next"] / total["be_next"] * 100 for r in rows.values()], K.NAVY), (self.RE, [r["re"] / total["re"] * 100 for r in rows.values()], K.LIGHT)],
+                K.M + 6.5, K.TOP, K.W - 2 * K.M - 6.5, 2.95, "Share of the deficit", "0", title="Share of the deficit, %", size=10)
+        pts = [(i, h, t.replace("**", "")) for i, h, t in DF.points(self.detail, self.y, self.C, self.P)]
+        K.cards(s, K.M, K.TOP + 3.08, K.CW, 1.42, pts, max(len(pts), 1))
+        cash = rows.get("cash", {}).get("be_next") or 0
+        K.strip(s, f"The bond market is not asked to fund the whole deficit: {100 - (rows['market']['be_next'] + rows.get('tbill', {}).get('be_next', 0)) / total['be_next'] * 100:.0f}% comes from other sources" + (", including the cash balance." if cash > 0 else "."))
+
+    def debt(self):
+        trend = [x for x in DF.debt(self.detail, self.details) if x["fy"] <= self.y]
+        pts = DF.debt_points(trend, self.y)
+        if not pts:
+            return
+        cur, prv = trend[-1], trend[-2]
+        s = self.slide("Government debt", f"Debt {'falls' if cur['frbm'] < prv['frbm'] else 'rises' if cur['frbm'] > prv['frbm'] else 'holds'} to {cur['frbm']:.1f}% of GDP", "Source: Union Budget, Budget at a Glance, Trends in Debt. FRBM Act definition unless stated.")
+        K.chart(s, "line", [fy(x["fy"]) + (f" {x['kind']}" if x["kind"] != "Actual" else "") for x in trend], [("FRBM Act definition", [x["frbm"] for x in trend], K.NAVY), ("Statement of Liabilities", [x["liabilities"] for x in trend], K.ORANGE)],
+                K.M, K.TOP, 8.0, 2.95, "Debt to GDP", "0.0", labels=False, title="Central government debt, % of GDP", size=10, vmin=40)
+        K.table(s, K.M + 8.2, K.TOP, [1.4, 1.35, 1.35], ["% of GDP", "FRBM", "Liabilities"],
+                [[fy(x["fy"]) + (f" {x['kind']}" if x["kind"] != "Actual" else ""), f"{x['frbm']:.1f}", f"{x['liabilities']:.1f}"] for x in trend[::-1]], "Debt to GDP table", size=10, height=2.98)
+        K.cards(s, K.M, K.TOP + 3.08, K.CW, 1.42, [(i, h, t.replace("**", "")) for i, h, t in pts], len(pts))
+        K.strip(s, "Debt, not only the yearly deficit, is now the measure to watch: it falls when nominal GDP grows faster than the government borrows.")
 
     def receipts(self):
         tax = self.heads(AN.KEYS)
@@ -988,7 +1022,7 @@ class Deck:
             K.write(p, t)
 
 
-ORDER = ("cover", "summary", "arithmetic", "deficit", "receipts", "tax_growth", "spending", "major_items", "major_gdp", "capex", "ministries", "schemes", "priorities", "outlays", "delivery", "states",
+ORDER = ("cover", "summary", "arithmetic", "deficit", "financing", "debt", "receipts", "tax_growth", "spending", "major_items", "major_gdp", "capex", "ministries", "schemes", "priorities", "outlays", "delivery", "states",
          "borrowing", "bond_market", "tax_changes", "market_impact", "reaction", "sector_view", "watch", "history", "closing")
 
 

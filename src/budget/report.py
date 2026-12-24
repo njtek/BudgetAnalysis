@@ -356,6 +356,7 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
     rev = AN.revenue(year, detail, details, speech)
     res = rm.financing(doc, year, parsed, detail, rev, extras, secs, bonds, market, details.get(year - 1), live)
     label, score = res if res else ("Unscored", 0)
+    rd.financing(doc, year, detail, details)
     rm.revenue(doc, year, parsed, detail, rev, secs, by_year)
     rx.cesses(doc, year, detail)
     rx.states(doc, year, detail)
