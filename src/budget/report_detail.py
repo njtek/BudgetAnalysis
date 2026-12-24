@@ -318,9 +318,57 @@ def reader_sections(doc, extras, sectors_):
         _bullets(doc, "Duty or rate increases", extras.get("costlier"))
 
 
-def market_reaction(doc, year, market):
-    reaction = {k: v for k, v in (market or {}).items() if "budget-day" in k.lower() or "change" in k.lower()}
-    if not reaction:
+def market_reaction(doc, year, market, live=None):
+    """What prices did: exchange data when it could be loaded, and any figures typed in the form."""
+    from . import live_market as LM
+    from .report_market import headline, join_and
+    typed = {k: v for k, v in (market or {}).items() if "budget-day" in k.lower()}
+    got = (live or {}).get("day") or {}
+    if not typed and not got:
         return
-    doc.add_heading("Budget-day market reaction", 2)
-    table(doc, ["Measure", "Change"], [[k.split(": ")[-1], v] for k, v in reaction.items()])
+    doc.add_heading("How Markets Reacted", 1)
+    if typed:
+        table(doc, ["Budget-day change (as entered)", "Move"], [[k.split(": ")[-1], v] for k, v in typed.items()], title="Budget-day moves entered for this report")
+    names = [n for n in LM.SHOW if n in got]
+    if not names:
+        return
+    day, bench = live["date"], got["Nifty 50"][1]
+    when = f"{day.day} {day:%B %Y}"
+    sect = sorted((n for n in names if n != "Nifty 50"), key=lambda n: -got[n][1])
+    nice = lambda n: n.replace("Nifty ", "", 1).replace("India ", "")
+    best, worst = sect[0], sect[-1]
+    mv = lambda v: f"{'rose' if v >= 0 else 'fell'} {abs(v):.1f}%"
+    so_far = f" so far today ({live['live']})" if live.get("live") else " on Budget day"
+    headline(doc, f"The Nifty 50 {mv(bench)}{so_far}; {nice(worst)} {mv(got[worst][1])} while {nice(best)} {mv(got[best][1])}")
+    nx, wk = LM.move(live, "Nifty 50", "next"), LM.since(live, "Nifty 50")
+    if nx is not None:
+        txt = f"The next session {'gave back' if bench > 0 > nx else 'recovered' if bench < 0 < nx else 'extended' if bench * nx > 0 else 'left'} "
+        txt += "the move" if bench * nx > 0 else "part of the move" if abs(nx) < abs(bench) else "all of the move"
+        txt += f" ({nx:+.1f}%)."
+        if wk is not None:
+            txt += f" By {live['week_date'].day} {live['week_date']:%B} the index stood {abs(wk):.1f}% {'above' if wk >= 0 else 'below'} its pre-Budget close, " + \
+                   ("so the first reaction did not last." if wk * bench < 0 else "so the first reaction held.")
+        _bullet(doc, txt, lead="Staying power.")
+    beat, lag = [n for n in sect if got[n][1] > bench + 0.5], [n for n in sect if got[n][1] < bench - 0.5]
+    if beat or lag:
+        _bullet(doc, " ".join(x for x in (f"{join_and(nice(n) for n in beat[:4])} beat the index by more than half a point." if beat else "",
+                                          f"{join_and(nice(n) for n in lag[::-1][:4])} lagged it by as much." if lag else "") if x)
+                + " The gap to the index is the better gauge of the Budget itself, because the index also carries global news.", lead="Relative moves.")
+    bd = LM.bonds(live)
+    if bd:
+        _bullet(doc, f"The 10-year benchmark G-sec price index {'gained' if bd[1] > 0 else 'lost'} {abs(bd[1]):.2f}% on {bd[0].day} {bd[0]:%B}"
+                + (", the first day bonds traded after the Budget" if bd[0] != day else "") + f". Yields therefore {'eased' if bd[1] > 0 else 'rose'}, "
+                + ("a sign that supply was no worse than feared." if bd[1] > 0 else "so the lower deficit ratio alone did not reassure bond buyers."), lead="Bonds.")
+    fx = live.get("inr")
+    if fx:
+        d = (fx[1] / fx[0] - 1) * 100
+        _bullet(doc, f"The rupee moved to {fx[1]:.2f} a dollar from {fx[0]:.2f} before the Budget, {'a gain' if d < 0 else 'a loss'} of {abs(d):.1f}%.", lead="Rupee.")
+    src = f"Source: {'Yahoo Finance, delayed prices' if live.get('live') else 'NSE index closing data'}; staff calculations."
+    order = sorted(names, key=lambda n: -got[n][1])
+    add_image(doc, charts.moves([nice(n) if n != "Nifty 50" else n for n in order], [got[n][1] for n in order], f"Index moves on {when} (%)", src + " Grey = the benchmark.", ("Nifty 50",)))
+    if live.get("next"):
+        f = lambda v: "n/a" if v is None else f"{NC.signed(v)}%"
+        heads = ["Index", f"Close, {day.day} {day:%b}", "Budget day", "Against Nifty 50", "Next session"] + ([f"Total to {live['week_date'].day} {live['week_date']:%b}"] if live.get("week") else [])
+        table(doc, heads, [[nice(n) if n != "Nifty 50" else n, f"{got[n][0]:,.0f}", f(got[n][1]), "" if n == "Nifty 50" else f"{NC.signed(got[n][1] - bench)} pp", f(LM.move(live, n, "next"))]
+                           + ([f(LM.since(live, n))] if live.get("week") else []) for n in ["Nifty 50"] + sect], widths=[130] + [374 / (len(heads) - 1)] * (len(heads) - 1),
+              strong=(0,), title="Budget-day moves and what followed", src=src + (" Rupee: European Central Bank reference rate." if fx else ""))

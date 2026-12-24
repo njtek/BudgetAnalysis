@@ -101,3 +101,42 @@ def test_native_chart_xml_valid(tmp_path):
             assert x.tag.endswith("chartSpace") and x.find(".//{*}externalData") is not None
     assert any(n.startswith("word/embeddings/") for n in z.namelist())
     assert b"drawingml/2006/chart" in z.read("word/document.xml")
+
+
+def test_stretch_call_weighs_announcements():
+    from budget import analysis as A
+    speech = "\n".join(["1. Welcome to the Budget session and its aims for the whole country.", "2. My proposals on direct taxes follow now.",
+                        "3. I propose to raise the STT on Futures to 0.05 percent from 0.02 percent.", "4. I propose to exempt basic customs duty on solar glass inputs."])
+    d = {"taxlines": [{"label": "GST Compensation Cess", "re": 88.0, "be_next": 0.0}]}
+    f = A.tax_drivers(speech, d)
+    assert f["income_tax"][0]["effect"] == 1 and f["customs"][0]["effect"] == -1 and "corporation_tax" not in f
+    x = {"verdict": "Stretch", "vals": [0, 0, 100.0, 120.0]}
+    assert A.judge(x, f["income_tax"], 0.1)[0] == "Stretch, part explained"
+    assert A.judge(x, [], 0.1) == ("Stretch", "No announcement in the Budget explains the step-up, so it rests on growth and compliance.")
+    view, why = A.judge({"verdict": "Conservative", "vals": [0, 0, 1088.0, 1100.0]}, f["gst"], 0.1)
+    assert view == "Realistic" and "Like for like" in why
+
+
+def test_weekly_supply_against_last_year():
+    from budget import analysis as A
+    now = {"trends": {"years": [2025, 2026], "kinds": ["RE", "BE"], "rows": {"gross_market_borrowings": [520.0, 1040.0]}}}
+    was = {"trends": {"years": [2024, 2025], "kinds": ["RE", "BE"], "rows": {"gross_market_borrowings": [400.0, 780.0]}}}
+    assert A.weekly_supply(now, was) == {"cur": 20.0, "prev_be": 15.0, "prev": 10.0, "prev_kind": "RE"}
+    assert A.weekly_supply(now)["prev_be"] is None and A.weekly_supply({}) is None
+
+
+def test_market_direction_of_limits_and_rate_rises():
+    assert markets.direction("The rates of STT on futures are proposed to be increased to 0.02 per cent. This will deepen the market.") == "negative"
+    assert markets.direction("The FDI limit for the insurance sector will be raised from 74 to 100 per cent.") == "positive"
+
+
+def test_tables_show_latest_year_first():
+    from docx import Document
+    from budget import design
+    d = Document()
+    t = d.add_table(rows=2, cols=6)
+    for c, h, v in zip(range(6), ["Rs crore", "Actual-FY25", "BE-FY26", "RE-FY26", "BE-FY27", "Growth"], "x1234g"):
+        t.cell(0, c).text, t.cell(1, c).text = h, v
+    design.latest_first(t)
+    assert [c.text for c in t.rows[0].cells] == ["Rs crore", "BE-FY27", "RE-FY26", "BE-FY26", "Actual-FY25", "Growth"]
+    assert [c.text for c in t.rows[1].cells] == list("x4321g")

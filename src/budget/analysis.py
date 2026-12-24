@@ -150,7 +150,7 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
         out.append(("Interest burden", f"Interest takes {a:.1f}% of revenue receipts (RE: {b:.1f}%).", "negative" if a > b + 0.3 else "positive" if a < b - 0.3 else "neutral"))
     if rev:
         st = [x for x in rev["rows"] if x["verdict"] == "Stretch" and x["key"] in KEYS + ["net_tax_revenue"]]
-        out.append(("Revenue assumptions", ("Stretch assumptions in " + ", ".join(x["label"].lower() for x in st) + " raise the risk of a shortfall and extra borrowing.") if st else "No tax head looks stretched, so slippage risk is limited.", "negative" if st else "positive"))
+        out.append(("Revenue assumptions", ("Stretch assumptions in " + ", ".join(x["label"][:1].lower() + x["label"][1:] if x["label"][1:2].islower() else x["label"] for x in st) + " raise the risk of a shortfall and extra borrowing.") if st else "No tax head looks stretched, so slippage risk is limited.", "negative" if st else "positive"))
     out = [t if len(t) == 4 else (*t, "last year") for t in out]
     sign = {"positive": 1, "negative": -1}
     if surprise:
@@ -162,15 +162,121 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
     return out, label, score
 
 
-def weekly_supply(detail):
-    _, _, r = trend_rows(detail)
-    gb = (r.get("gross_market_borrowings") or [None])[-1]
-    return None if not gb else gb / 52
+def weekly_supply(detail, prev_detail=None):
+    """Average gross G-sec issuance a week, Rs crore: {cur, prev_be, prev, prev_kind}.
+    prev is last year's latest figure (RE, or Actual once published); prev_be is what last year's Budget had planned."""
+    _, kinds, r = trend_rows(detail)
+    gb = r.get("gross_market_borrowings") or []
+    if not gb or not gb[-1]:
+        return None
+    old = (trend_rows(prev_detail or {})[2].get("gross_market_borrowings") or [None])[-1]
+    prev = gb[-2] if len(gb) > 1 else None
+    return {"cur": gb[-1] / 52, "prev_be": old / 52 if old else None, "prev": prev / 52 if prev else None,
+            "prev_kind": (kinds or ["RE"] * len(gb))[-2] if len(gb) > 1 else ""}
+
+
+def deficit_drivers(parsed):
+    """What moves the deficit between RE and BE, in pp of GDP; negative narrows it. [(label, pp)] adding up to the change."""
+    it = parsed["items"]
+    g = it.get("gdp") or {}
+    sh = lambda k, c: it[k][c] / g[c] * 100
+    need = ("tax_revenue_net", "revenue_receipts", "total_expenditure", "capital_expenditure", "interest_payments", "fiscal_deficit")
+    if not all(g.get(c) and it.get(k, {}).get(c) is not None for k in need for c in ("re", "be_next")):
+        return []
+    d = {k: sh(k, "be_next") - sh(k, "re") for k in need}
+    rows = [("Net tax revenue", -d["tax_revenue_net"]), ("Non-tax revenue", -(d["revenue_receipts"] - d["tax_revenue_net"])),
+            ("Interest payments", d["interest_payments"]), ("Capital expenditure", d["capital_expenditure"]),
+            ("Other revenue spending", d["total_expenditure"] - d["capital_expenditure"] - d["interest_payments"])]
+    rows.append(("Asset sales and loan recoveries", d["fiscal_deficit"] - sum(v for _, v in rows)))
+    return rows
+
+
+# ---------- announcements behind the tax numbers ----------
+_UP = r"\b(?:rais\w*|increas\w*|hik\w*|levy|impos\w*|additional)\b"
+_CUT = r"\b(?:reduc\w*|lower\w*|cut|exempt\w*|nil|remov\w*|waiv\w*|abolish\w*|no income tax|increas\w*|enhanc\w*|rais\w*)\b"
+# head, what the paragraph must mention, what it must do, effect on collections (+1 up, -1 down, 0 timing or certainty), how to describe it
+MEASURES = [
+    ("income_tax", r"\bSTT\b|securities transaction tax", _UP, 1, "higher securities transaction tax"),
+    ("income_tax", r"\bSTT\b|securities transaction tax", r"\b(?:reduc\w*|lower\w*|abolish\w*)\b", -1, "lower securities transaction tax"),
+    ("income_tax", r"\bslabs?\b|\brebate\b|standard deduction|no income tax (?:payable|up ?to)", _CUT, -1, "personal income tax relief"),
+    ("income_tax", r"\bTCS\b|tax collect\w* at source", r"\b(?:reduc\w*|remov\w*|rationali[sz]\w*)\b", 0, "lower TCS rates, which shift timing more than the final tax"),
+    ("income_tax", r"foreign asset disclosure|voluntary disclosure|undisclosed (?:income|asset)", r"scheme|window", 1, "a one-time disclosure window"),
+    ("income_tax", r"long[- ]term capital gains|short[- ]term (?:capital )?gains", _UP, 1, "higher capital gains tax"),
+    ("corporation_tax", r"\bMAT\b|Minimum Alternate Tax", r"rate[^.]{0,60}(?:reduc|lower)|(?:reduc|lower)\w*[^.]{0,60}rate", -1, "a lower MAT rate"),
+    ("corporation_tax", r"buy-?back", r"additional", 1, "an extra buyback tax on promoters"),
+    ("corporation_tax", r"tax holiday|exemption from income tax", r"compan|non-resident", -1, "tax holidays for foreign investors"),
+    ("corporation_tax", r"corporate tax rate|corporation tax rate|rate of corporate tax|tax rate (?:on|for) (?:foreign |domestic )?compan", r"\b(?:reduc\w*|lower\w*)\b", -1, "a lower company tax rate"),
+    ("corporation_tax", r"surcharge[^.]{0,80}compan|compan[^.]{0,80}surcharge", _UP, 1, "a higher surcharge on companies"),
+    ("customs", r"customs", r"remov\w*[^.]{0,40}exemption|withdraw\w*|" + _UP + r"[^.]{0,40}(?:duty|BCD|rate)", 1, "removal of exemptions or higher duty on some goods"),
+    ("customs", r"customs duty|tariff rate|\bBCD\b", r"exempt basic|reduc\w* the (?:tariff|rate|BCD|basic)|exemption (?:given|on|to)|fully exempt", -1, "duty exemptions and cuts"),
+    ("union_excise", r"excise", _UP + r"[^.]{0,60}(?:excise|duty|NCCD)", 1, "higher excise duty"),
+    ("union_excise", r"excise", r"\b(?:exclu\w*|reduc\w*|exempt\w*)\b[^.]{0,120}excise|excise[^.]{0,60}\b(?:reduc\w*|exempt\w*)", -1, "excise relief"),
+    ("gst", r"\bGST\b", r"rate rationali[sz]ation|(?:reduc|lower|cut)\w*[^.]{0,40}rates?", -1, "lower GST rates"),
+    ("disinvestment_misc_capital", r"disinvest\w*|strategic sale|offer for sale|asset moneti[sz]ation|stake sale", r"propos\w*|will|shall|accelerat\w*", 1, "asset monetisation plans"),
+]
+
+
+def tax_drivers(speech, detail=None):
+    """{head: [{effect, what, para}]}: announcements in the Speech, and levies that start or end in the tables."""
+    from .highlights import split_paras
+    import re
+    out = {}
+    paras = split_paras(speech or "")
+    start = next((i for i, (_, p) in enumerate(paras) if re.search(r"direct tax", p, re.I) and i >= 0.35 * len(paras)), 0)
+    for head, about, does, effect, what in MEASURES:
+        for i, (no, p) in enumerate(paras):
+            if (i >= start or head == "disinvestment_misc_capital") and re.search(about, p, re.I) and re.search(does, p, re.I) and re.search(r"propos|will be|shall", p, re.I):
+                out.setdefault(head, []).append({"effect": effect, "what": what, "para": no})
+                break
+    lines = (detail or {}).get("taxlines") or []
+    comp = [x for x in lines if "compensation" in x["label"].lower()]
+    if comp and comp[0]["re"] and not comp[0]["be_next"]:
+        out.setdefault("gst", []).append({"effect": -1, "what": "the end of the GST compensation cess", "para": None, "ends": comp[0]["re"]})
+        out.setdefault("union_excise", []).append({"effect": 2, "what": "excise duty taking over from the GST compensation cess on tobacco", "para": None})
+    return out
+
+
+def judge(x, found, ng, prev_found=()):
+    """Final call for a head: the arithmetic verdict weighed against announcements. Returns (view, sentence)."""
+    ups, downs = [f["what"] for f in found if f["effect"] > 0], [f["what"] for f in found if f["effect"] < 0]
+    timing = [f["what"] for f in found if f["effect"] == 0]
+    say = lambda xs: xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+    v = x["verdict"]
+    ends = next((f["ends"] for f in found if f.get("ends")), None)
+    if ends and x["vals"][2] > ends:
+        like = x["vals"][3] / (x["vals"][2] - ends) - 1
+        x["like"] = like
+        view = "Conservative" if like < ng * 0.75 else "Realistic" if like <= ng * 1.15 else "Stretch"
+        return view, (f"The fall is a change of scope: the compensation cess of Rs {inr(ends)} crore drops out. Like for like, GST grows {like * 100:.1f}%, "
+                      + ("below nominal GDP growth, so the target is cautious." if view == "Conservative" else "in line with the economy." if view == "Realistic" else "faster than the economy."))
+    if v == "Stretch":
+        if sum(f["effect"] for f in found) > 0:
+            return "Stretch, part explained", (f"The announcements justify part of the step-up: {say(ups)}." + (f" Against that stands {say(downs)}." if downs else "")
+                                               + " The rest needs better compliance or faster growth.")
+        if ups:
+            return "Stretch", f"The announcements pull both ways, with {say(ups)} on one side and {say(downs)} on the other, so they do not justify growth this far above the record."
+        if downs:
+            return "Stretch", f"The announcements make the target harder, not easier: they include {say(downs)}. Growth and compliance have to do all the work."
+        return "Stretch", "No announcement in the Budget explains the step-up, so it rests on growth and compliance."
+    if v == "Conservative":
+        if downs:
+            return "Conservative, explained", f"The low figure reflects policy: {say(downs)}. It is less of a cushion than it looks."
+        return v, ("No announcement explains the low figure, so there is a genuine cushion" + (f", helped by {say(ups)}." if ups else "."))
+    tail = []
+    if ups:
+        tail.append(f"a gain from {say(ups)}")
+    if downs:
+        tail.append(f"a loss from {say(downs)}")
+    if timing and not tail:
+        tail.append(say(timing))
+    return v, (f"The announcements bring {' and '.join(tail)}; neither is large enough to change the call." if len(tail) == 2 else
+               f"The announcements bring {tail[0]}, which does not change the call." if tail else "No announcement changes the picture, and target and trend are in line.")
 
 
 # ---------- revenue realism ----------
-def revenue(year, detail, details):
-    """Per head: growth assumptions, history and a realism verdict. details: {year: detail}."""
+def revenue(year, detail, details, speech=None):
+    """Per head: growth assumptions, history and a realism verdict, then the same call after weighing the announcements
+    (`view`, `because`). details: {year: detail}."""
     ab = detail.get("abstract") or {}
     ng, ngp = ngdp(year)
     if not ab or not ng:
@@ -214,6 +320,13 @@ def revenue(year, detail, details):
         elif hg is not None:
             why += f" Collections grew a median {hg * 100:.1f}% a year over the last {hg_n} years."
         rows.append({"key": k, "label": HEADS[k], "vals": v, "g_be": g_be, "g_re": g_re, "bu": bu, "hit": hit, "hit_n": hit_n, "hist_g": hg, "verdict": verdict, "why": why})
+    found = tax_drivers(speech, detail)
+    for x in rows:
+        if x["key"] in KEYS or (x["key"] == "disinvestment_misc_capital" and speech):
+            x["found"] = found.get(x["key"], [])
+            x["view"], x["because"] = judge(x, x["found"], ng) if speech or x["found"] else (x["verdict"], "")
+        else:
+            x["found"], x["view"], x["because"] = [], x["verdict"], ""
     return {"rows": rows, "ngdp": ng, "ngdp_prev": ngp}
 
 

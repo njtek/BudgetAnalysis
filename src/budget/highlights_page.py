@@ -105,7 +105,7 @@ def summary_table(doc, year, parsed):
     from . import design
     design.caption(doc, "Summary Budget Table (Rs crore)").paragraph_format.page_break_before = True
     heads = [f"Actual-{fs(y-2)}", f"BE-{fs(y-1)}", f"RE-{fs(y-1)}", f"BE-{fs(y)}",
-             f"RE-{fs(y-1)} over BE-{fs(y-1)}", f"RE-{fs(y-1)} over Actual-{fs(y-2)}", f"BE-{fs(y)} over RE-{fs(y-1)}"]
+             f"BE-{fs(y)} over RE-{fs(y-1)}", f"RE-{fs(y-1)} over BE-{fs(y-1)}", f"RE-{fs(y-1)} over Actual-{fs(y-2)}"]
     t = doc.add_table(rows=1, cols=8)
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     _borders(t)
@@ -126,7 +126,7 @@ def summary_table(doc, year, parsed):
         _cell(row[0], "as % of GDP", italic=True, color=GREYC, align="left")
         for i, val in enumerate(r_, 1):
             _cell(row[i], "n/a" if val is None else f"{val * 100:.2f}%", italic=True, color=GREYC)
-        for i, (n, dn) in enumerate(((r_[2], r_[1]), (r_[2], r_[0]), (r_[3], r_[2])), 5):
+        for i, (n, dn) in enumerate(((r_[3], r_[2]), (r_[2], r_[1]), (r_[2], r_[0])), 5):
             _cell(row[i], _pct(_g(n, dn)), italic=True, color=GREYC)
 
     for label, key, style in ROWS:
@@ -138,7 +138,7 @@ def summary_table(doc, year, parsed):
         _cell(row[0], label, bold=key_row, italic=ital, color=col, align="left")
         for i, val in enumerate((a, be, re_, nx), 1):
             _cell(row[i], A.inr(val), bold=key_row, italic=ital, color=col)
-        for i, (n, dn) in enumerate(((re_, be), (re_, a), (nx, re_)), 5):
+        for i, (n, dn) in enumerate(((nx, re_), (re_, be), (re_, a)), 5):
             _cell(row[i], _pct(_g(n, dn)), bold=key_row, italic=ital, color=col)
         if key_row:
             for c in row:
@@ -164,7 +164,7 @@ def summary_table(doc, year, parsed):
                   "Row 5 = 4 - 6 - 7; row 12 = revenue deficit - effective revenue deficit; row 14 = 12 + 13.")
 
 
-def bullets(year, parsed, detail, extras=None, market=None) -> list[list[tuple[str, str]]]:
+def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, live=None) -> list[list[tuple[str, str]]]:
     """Each bullet = list of (text, style); style '' plain, 'key' orange bold, 'take' bold italic."""
     from .detail import gdp_table
     v = values(parsed)
@@ -177,6 +177,9 @@ def bullets(year, parsed, detail, extras=None, market=None) -> list[list[tuple[s
         gc, gp = gt[year] / gt[year - 1] - 1, gt[year - 1] / gt[year - 2] - 1
         out.append([(f"{C} nominal GDP growth assumed at {gc * 100:.2f}%", "key"),
                     (f" vs {gp * 100:.2f}% in {P}.", "")])
+        if parsed["items"].get("fiscal_deficit", {}).get("be_next"):
+            r = parsed["items"]["fiscal_deficit"]["be_next"] / gt[year] * 100
+            out[-1].append((f" It matters: growth one point lower would lift the deficit ratio by about {r * 0.01 / (1 + gc) :.2f} pp on its own.", ""))
     fd = v.get("fiscal_deficit", {})
     # 2 FD prev year RE vs BE
     if fd.get("re") and fd.get("be"):
@@ -195,11 +198,13 @@ def bullets(year, parsed, detail, extras=None, market=None) -> list[list[tuple[s
                ((f" or Rs {A.lakh(fd['be_next'])} lakh cr" if cur else "") + (f", vs {prv * 100:.1f}% in RE-{P}." if prv else "."), "")]
         if cur is not None and prv is not None:
             if cur < prv - 0.0005:
-                seg.append((" Positive for bond yields.", "take"))
+                n_ = ((detail.get("trends") or {}).get("rows") or {}).get("net_market_borrowings") or [0, 0]
+                heavy = len(n_) > 1 and n_[-2] and n_[-1] / n_[-2] - 1
+                seg.append((f" A lower ratio helps bonds, but net supply that is {heavy * 100:.0f}% heavier works the other way." if heavy and heavy > 0.05 else " Supportive for bonds.", "take"))
             elif cur > prv + 0.0005:
-                seg.append((" Negative for bond yields.", "take"))
+                seg.append((" Adverse for bonds.", "take"))
             else:
-                seg.append((" Neutral for bond yields.", "take"))
+                seg.append((" Neutral for bonds.", "take"))
         out.append(seg)
     # 4 / 5 borrowing from Receipt Budget Annex 1
     tr = (detail.get("trends") or {}).get("rows") or {}
@@ -213,7 +218,12 @@ def bullets(year, parsed, detail, extras=None, market=None) -> list[list[tuple[s
                     ])
     gb, gbp = last2("gross_market_borrowings")
     if gb and gbp:
-        out.append([(f"Gross market borrowing for BE-{C} at Rs {A.lakh(gb)} lakh cr, {'up' if gb > gbp else 'down'} from Rs {A.lakh(gbp)} lakh cr in RE-{P}.", "")])
+        from .analysis import weekly_supply
+        wk = weekly_supply(detail, prev_detail)
+        seg = [(f"Gross market borrowing for BE-{C} at Rs {A.lakh(gb)} lakh cr, {'up' if gb > gbp else 'down'} from Rs {A.lakh(gbp)} lakh cr in RE-{P}.", "")]
+        if wk and wk["prev_be"]:
+            seg.append((f" That is about Rs {A.inr(wk['cur'])} cr of G-secs a week, against Rs {A.inr(wk['prev_be'])} cr budgeted last year and Rs {A.inr(wk['prev'])} cr in the latest estimate.", ""))
+        out.append(seg)
     # 6 capex
     cx = v.get("capital_expenditure", {})
     if cx.get("re") and cx.get("be"):
@@ -234,7 +244,7 @@ def bullets(year, parsed, detail, extras=None, market=None) -> list[list[tuple[s
         if b and b > 1.05:
             seg.append((" The revenue assumption is demanding relative to growth.", "take"))
         elif b and b < 0.95:
-            seg.append((" The revenue assumption is conservative relative to growth.", "take"))
+            seg.append((" The total looks modest; the individual taxes are tested in the revenue section.", "take"))
         out.append(seg)
     # 9 interest burden
     ip, rr = v.get("interest_payments", {}), v.get("revenue_receipts", {})
@@ -246,6 +256,14 @@ def bullets(year, parsed, detail, extras=None, market=None) -> list[list[tuple[s
     di = v.get("disinvestment", {})
     if di.get("be_next") and di.get("re"):
         out.append([(f"Disinvestment and miscellaneous capital receipts targeted at Rs {A.inr(di['be_next'])} cr in BE-{C} vs Rs {A.inr(di['re'])} cr in RE-{P}.", "")])
+    day = (live or {}).get("day") or {}
+    if "Nifty 50" in day and not any("budget-day" in k.lower() for k in market or {}):
+        from . import live_market as LM
+        sect = sorted((n for n in LM.SHOW if n in day and n != "Nifty 50"), key=lambda n: day[n][1])
+        bd = LM.bonds(live)
+        out.append([(f"Markets: the Nifty 50 moved {day['Nifty 50'][1]:+.1f}% on Budget day", "key"),
+                    ((f", from {sect[-1]} at {day[sect[-1]][1]:+.1f}% to {sect[0]} at {day[sect[0]][1]:+.1f}%." if sect else ".")
+                     + (f" 10-year G-sec prices moved {bd[1]:+.2f}% in the first bond session." if bd else ""), "")])
     # market reaction if entered
     mk = {k: x for k, x in (market or {}).items() if "budget-day" in k.lower()}
     if mk:
@@ -253,12 +271,12 @@ def bullets(year, parsed, detail, extras=None, market=None) -> list[list[tuple[s
             name = k.split(": ")[-1]
             return f"{name[:-2]} {x}%" if name.endswith(" %") else f"{name[:-4]} {x} bps" if name.endswith(" bps") else f"{name} {x}"
         out.append([("Budget-day market reaction: ", "key"), ("; ".join(fmt(k, x) for k, x in mk.items()) + ".", "")])
-    return out[:10]
+    return out[:12]
 
 
-def add_page(doc, year, parsed, detail, extras=None, market=None, speeches=None, total_growth=None):
+def add_page(doc, year, parsed, detail, extras=None, market=None, speeches=None, prev_detail=None, live=None):
     doc.add_heading("Highlights", 1).paragraph_format.page_break_before = True
-    for segs in bullets(year, parsed, detail, extras, market):
+    for segs in bullets(year, parsed, detail, extras, market, prev_detail, live):
         p = doc.add_paragraph(style="List Bullet")
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         p.paragraph_format.space_after = Pt(3)
@@ -268,5 +286,5 @@ def add_page(doc, year, parsed, detail, extras=None, market=None, speeches=None,
             else:
                 rich(p, text)
     from . import speech_insights
-    speech_insights.section(doc, year, speeches, detail.get("ministries"), total_growth)
+    speech_insights.section(doc, year, speeches, detail, parsed)
     summary_table(doc, year, parsed)

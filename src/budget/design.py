@@ -5,7 +5,7 @@ from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Inches, Pt, RGBColor
+from docx.shared import Cm, Inches, Pt, RGBColor
 
 from . import brand
 from . import highlights_page as hp
@@ -62,6 +62,7 @@ def _fixed(table, widths):
 
 FONT = "Calibri"
 BODY, TABLE = 11, 10  # point sizes
+BULLET, HANG = Cm(1), Cm(0.6)  # bullets sit at 1 cm on the ruler, their text 0.6 cm further in
 GREYTXT = RGBColor(0x59, 0x59, 0x59)
 RNAVY, RBLUE, RORANGE = RGBColor(0x1F, 0x38, 0x88), RGBColor(0x24, 0x57, 0xC5), RGBColor(0xC5, 0x5A, 0x11)
 
@@ -120,7 +121,7 @@ def kpi_strip(doc, tiles):
     for i, (lab, val, sub) in enumerate(tiles):
         h, v, c = t.rows[0].cells[i], t.rows[1].cells[i], t.rows[2].cells[i]
         shade(h, NAVY); _margins(h, 50, 50, 100, 60)
-        cell_borders(h, bottom=(12, ORANGE_HEX))
+        cell_borders(h)
         _para(h, lab, 10.5, True, WHITE, first=True)
         for cc in (v, c):
             shade(cc, "EDF2FB"); _margins(cc, 50, 50, 100, 60); cell_borders(cc, bottom=(4, "D9E2F3") if cc is v else None)
@@ -287,25 +288,25 @@ def style_headings(doc):
     el = OxmlElement("w:bottom"); el.set(qn("w:val"), "single"); el.set(qn("w:sz"), "8"); el.set(qn("w:space"), "3"); el.set(qn("w:color"), ORANGE_HEX)
     pb.append(el); pPr.append(pb)
     h1.paragraph_format.left_indent = Inches(0)
-    h1.paragraph_format.space_before, h1.paragraph_format.space_after = Pt(16), Pt(8)
+    h1.paragraph_format.space_before, h1.paragraph_format.space_after = Pt(30), Pt(10)
     h1.paragraph_format.keep_with_next = True
     h2 = st["Heading 2"]
     _stylefont(h2, FONT, 13, True, RBLUE)
     p2 = h2.element.get_or_add_pPr()
     for old in p2.findall(qn("w:pBdr")):
         p2.remove(old)
-    h2.paragraph_format.space_before, h2.paragraph_format.space_after = Pt(12), Pt(4)
+    h2.paragraph_format.space_before, h2.paragraph_format.space_after = Pt(20), Pt(6)
     h2.paragraph_format.keep_with_next = True
     h3 = st["Heading 3"]
     _stylefont(h3, FONT, 11.5, True, RGBColor(0x26, 0x26, 0x26))
-    h3.paragraph_format.space_before, h3.paragraph_format.space_after = Pt(8), Pt(3)
+    h3.paragraph_format.space_before, h3.paragraph_format.space_after = Pt(14), Pt(4)
     h3.paragraph_format.keep_with_next = True
 
 
 def caption(doc, title):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(8), Pt(3)
+    p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(14), Pt(4)
     p.paragraph_format.keep_with_next = True
     r = p.add_run(title)
     r.bold, r.font.size, r.font.color.rgb = True, Pt(10.5), RNAVY
@@ -324,8 +325,8 @@ def exhibit(doc, title):
 def source(doc, text="Source: Union Budget documents."):
     """Small italic grey source / notes line under an exhibit."""
     p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(2), Pt(8)
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(3), Pt(14)
     r = p.add_run(text)
     r.italic, r.font.size, r.font.color.rgb = True, Pt(9), GREYTXT
     setfont(r, FONT)
@@ -333,7 +334,7 @@ def source(doc, text="Source: Union Budget documents."):
 
 
 def restyle_tables(doc, skip=()):
-    """Navy header with an orange rule, hairline row separators, no banding, tight padding."""
+    """Plain navy header, hairline row separators, no banding, tight padding."""
     skip_ids = {id(t._tbl) for t in skip}
     for t in doc.tables:
         if id(t._tbl) in skip_ids or t._tbl.tblPr.find(qn("w:tblCaption")) is not None:
@@ -359,7 +360,7 @@ def restyle_tables(doc, skip=()):
                     tcPr.append(m)
         for c in t.rows[0].cells:
             shade(c, NAVY)
-            cell_borders(c, left=(4, NAVY), right=(4, NAVY), bottom=(12, ORANGE_HEX))
+            cell_borders(c, left=(4, NAVY), right=(4, NAVY))
         for row in t.rows[1:]:
             for c in row.cells:
                 tcPr = c._tc.get_or_add_tcPr()
@@ -441,6 +442,43 @@ def _keep_hyphens(t_el):
         el.set(qn("xml:space"), "preserve")
 
 
+_PERIOD = _re.compile(r"^(?:(Actual|BE|RE)-)?FY(\d\d)(?: (RE|BE))?$")
+
+
+def latest_first(t):
+    """Put the year columns of a table newest first. Any run of neighbouring columns headed 'BE-FY27', 'FY24' or
+    'FY26 RE' counts, so every table follows the rule without its builder having to."""
+    heads = [_PERIOD.match(c.text.replace("\n", " ").strip()) for c in t.rows[0].cells]
+    i = 0
+    while i < len(heads):
+        j = i
+        while j < len(heads) and heads[j]:
+            j += 1
+        if j - i > 1:
+            rank = lambda k: (int(heads[k][2]) + (0 if int(heads[k][2]) < 90 else -100), {"BE": 0, "RE": 1, "Actual": 2, None: 3}[heads[k][1] or heads[k][3]])
+            order = sorted(range(i, j), key=rank, reverse=True)
+            if order != list(range(i, j)):
+                for row in t.rows:
+                    tcs = list(row._tr.tc_lst)
+                    after = tcs[i - 1] if i else None
+                    for k in order:
+                        if after is None:
+                            tcs[i].addprevious(tcs[k])
+                        else:
+                            after.addnext(tcs[k])
+                        after = tcs[k]
+        i = max(j, i + 1)
+
+
+def _justify_cells(t):
+    """Sentences in table cells are justified too; short entries and narrow columns keep their edge."""
+    for row in t.rows[1:]:
+        for c in row.cells:
+            for p in c.paragraphs:
+                if len(p.text) > 70 and _re.search(r"[.:](\s|$)", p.text) and (c.width or 0) >= Pt(105) and p.alignment != WD_ALIGN_PARAGRAPH.RIGHT:
+                    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+
+
 def _header_row(t):
     """Column heads line up with the figures below them and sit on the bottom edge."""
     if len(t.rows) < 2:
@@ -455,13 +493,13 @@ def _header_row(t):
 def _keep_rows(t):
     """Short tables stay on one page; longer ones never leave a stray row or two behind. The source line follows the last row."""
     n = len(t.rows)
-    short = n <= 13 and sum(len(c.text) for r in t.rows for c in r.cells) < 1800
+    short = n <= 11 and sum(len(c.text) for r in t.rows for c in r.cells) < 1000
     nxt = t._tbl.getnext()
     follows = nxt is not None and nxt.tag == qn("w:p") and "".join(x.text or "" for x in nxt.iter(qn("w:t"))).startswith("Source")
     rows_ = list(t.rows)
     pair = [i + 1 < n and rows_[i + 1].cells[0].text.strip().lower().startswith("as % of gdp") for i in range(n)]
     for i, row in enumerate(rows_):
-        if (i < n - 1 and (short or pair[i] or i < 3 or i >= n - 4)) or (i == n - 1 and follows):
+        if (i < n - 1 and (short or pair[i] or i < 3 or i >= n - 3)) or (i == n - 1 and follows):
             for c in row.cells:
                 for p in c.paragraphs:
                     p.paragraph_format.keep_with_next = True
@@ -477,18 +515,21 @@ def polish(doc):
             pass
     doc.styles["Normal"].paragraph_format.space_after = Pt(6)
     lb = doc.styles["List Bullet"]
-    lb.paragraph_format.space_after = Pt(3)
+    lb.paragraph_format.space_after = Pt(4)
+    lb.paragraph_format.left_indent, lb.paragraph_format.first_line_indent = BULLET + HANG, -HANG
     for el in lb.element.xpath("./w:pPr/w:contextualSpacing"):  # it cancels the gap between bullets
         el.getparent().remove(el)
     for p in doc.paragraphs:
         p.paragraph_format.line_spacing = 1.0
-        if p.style.name in ("Normal", "List Bullet") and p.text.strip() and p.alignment is None and not p._p.xpath(".//w:drawing"):
+        if p.style.name in ("Normal", "List Bullet") and p.text.strip() and p.alignment is None and not p.paragraph_format.keep_with_next and not p._p.xpath(".//w:drawing"):
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     TOTAL = _re.compile(r"^\s*(?:\d+\.\s*)?(total|grand total)\b", _re.I)
     for t in doc.tables:
         if t._tbl.tblPr.find(qn("w:tblCaption")) is not None:  # cover tiles, contents box and callouts set their own type
             continue
+        latest_first(t)
         _header_row(t)
+        _justify_cells(t)
         _keep_rows(t)
         for ri, row in enumerate(t.rows):
             trPr = row._tr.get_or_add_trPr()

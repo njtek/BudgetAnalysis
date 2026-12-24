@@ -15,7 +15,7 @@ SUBS = [
     (r"\b(?:[Oo]ur|[Tt]his) Government\b", "The Government"),
     (r"\bour (?:country|nation)\b", "the country"),
     (r"\bwe (?:have|will|shall)\b", "the Government will"),
-    (r"\bWe (?:also )?propose\b", "The Budget proposes"),
+    (r"\bWe (?:also |now |further )?propose\b", "The Budget proposes"),
     (r"\bWe\b", "The Government"),
     (r"\bour\b", "the"),
 ]
@@ -40,7 +40,8 @@ def third_person(text: str, maxlen: int = 300) -> str:
     if len(t) > maxlen:
         cut = t[:maxlen]
         last = max(cut.rfind(". "), cut.rfind("; "))
-        t = cut[: last + 1] if last > maxlen * 0.5 else cut.rsplit(" ", 1)[0]
+        comma = max(cut.rfind(", "), cut.rfind(": "))
+        t = cut[: last + 1] if last > maxlen * 0.35 else cut[:comma] if comma > maxlen * 0.6 else cut.rsplit(" ", 1)[0]
     t = _tidy(t)
     t = _FYLONG.sub(lambda m: f"FY{m.group(2)}", t)
     return t[:1].upper() + t[1:]
@@ -53,7 +54,7 @@ _TAIL = [
     re.compile(r"\s+(?:Budget|Revised) Estimates? \d{4}-\d{2,4}$", re.I),
     re.compile(r"\s+\d{1,3}(?:\s+[A-Z][a-z]+)?\.?$"),
     re.compile(r"\s+[a-z]\.$"),
-    re.compile(r"\s+(?:and|or|the|of|to|a|in|for|with|that|which|as)\.?$"),
+    re.compile(r"\s+(?:and|or|the|of|to|a|in|for|with|that|which|as|from|by|on|including),?\.?$"),
 ]
 
 
