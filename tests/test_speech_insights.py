@@ -31,7 +31,7 @@ DETAIL = {"cs_schemes": [{"name": "Chip-Growth Fund CENTRAL SECTOR SCHEMES", "ac
 def test_announced_money_against_provision():
     got = {a["name"]: a for a in I.funded(NEW, DETAIL)}
     assert got["Chip Growth Fund"]["be"] == 500.0 and got["Chip Growth Fund"]["years"] == 5 and "against 20%" in got["Chip Growth Fund"]["read"]
-    assert got["Rural Roads Mission"]["read"].startswith("Well funded")
+    assert got["Rural Roads Mission"]["read"].startswith("Substantial first-year funding")
     assert got["City economic regions (CER)"]["be"] is None
     kept = I.follow_through(NEW, DETAIL)
     assert {k["name"]: k["used"] for k in kept} == {"Chip Growth Fund": None, "Rural Roads Mission": 0.25}

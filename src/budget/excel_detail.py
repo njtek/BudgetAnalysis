@@ -7,7 +7,7 @@ import re
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter as L
 
-from . import major
+from . import deficit, major
 from .excel import BOX, COLS, HDR, MID, NAVY, NUMFMT, PCT, _body, _fy, _header, _title, _widths
 
 C4 = ["actual", "be", "re", "be_next"]  # order of the four numbers in the stored tables
@@ -28,8 +28,7 @@ TRANSFERS = [("important", "Important transfers"), ("finance_commission", "Finan
 TREND = [("Receipts", [("gross_tax_revenue", "Gross tax revenue"), ("states_share", "Less: States' share"),
                        ("tax_revenue_net", "Net tax revenue"), ("non_tax_revenue", "Non-tax revenue"),
                        ("revenue_receipts", "Revenue receipts"), ("capital_receipts", "Capital receipts")]),
-         ("Borrowing", [("gross_market_borrowings", "Gross market borrowings"), ("fresh_borrowings", "  of which fresh"),
-                        ("switching", "  of which switching"), ("repayments", "Less: repayments"),
+         ("Borrowing", [("gross_market_borrowings", "Gross market borrowings"), ("repayments", "Less: repayments"),
                         ("net_market_borrowings", "Net market borrowings"), ("short_term_borrowings", "Short-term borrowings (T-bills)"),
                         ("small_savings_net", "Small savings (net)")]),
          ("Deficits", [("revenue_deficit", "Revenue deficit"), ("fiscal_deficit", "Fiscal deficit"), ("primary_deficit", "Primary deficit")])]
@@ -57,7 +56,7 @@ def _blocks(wb, name, title, sub, years, lines, gdp=None, filt=False):
     ws = wb.create_sheet(name)
     _title(ws, title, sub)
     gdp = {y: g for y, g in (gdp or {}).items() if g and g[3]}
-    w = 8 if gdp else 6
+    w = 9 if gdp else 6
     ncol, first, last = 1 + w * len(years), 6, 5 + len(lines)
     grow = last + 2
     _header(ws, 5, ["Item"])
@@ -67,7 +66,7 @@ def _blocks(wb, name, title, sub, years, lines, gdp=None, filt=False):
         t = ws.cell(row=4, column=c0, value=f"Budget {_fy(y)}")
         t.font, t.fill, t.alignment = HDR, PatternFill("solid", fgColor=MID), Alignment(horizontal="center")
         heads = [f"BE {_fy(y)}", f"RE {_fy(y - 1)}", f"BE {_fy(y - 1)}", f"Actual {_fy(y - 2)}", f"vs RE {_fy(y - 1)}", f"vs BE {_fy(y - 1)}"]
-        for j, h in enumerate(heads + ([f"BE {_fy(y)}, % of GDP", f"vs RE {_fy(y - 1)} (pp)"] if gdp else [])):
+        for j, h in enumerate(heads + ([f"BE {_fy(y)}, % of GDP", f"vs RE {_fy(y - 1)} (pp)", f"vs RE {_fy(y - 1)} (bps)"] if gdp else [])):
             c = ws.cell(row=5, column=c0 + j, value=h)
             c.font, c.border, c.fill = HDR, BOX, PatternFill("solid", fgColor=NAVY)
             c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
@@ -94,6 +93,7 @@ def _blocks(wb, name, title, sub, years, lines, gdp=None, filt=False):
                 _body(ws, r, c0 + 6, f'=IF(OR({cur}{r}="",{g}=""),"",{cur}{r}/{g}*100)', "0.00", **kw)
                 _body(ws, r, c0 + 7, f'=IF(OR({cur}{r}="",{re_}{r}="",{g}="",{p}=""),"",{cur}{r}/{g}*100-{re_}{r}/{p}*100)',
                       "+0.00;-0.00;0.00", **kw)
+                _body(ws, r, c0 + 8, f'=IF({L(c0 + 7)}{r}="","",{L(c0 + 7)}{r}*100)', "+0;-0;0", **kw)
     if gdp:
         _body(ws, grow, 1, "Nominal GDP (reference)")
         for i, y in enumerate(years):
@@ -308,6 +308,42 @@ def major_gdp(wb, details, unit, gdp):
     return fys
 
 
+def financing(wb, details, unit, gdp):
+    years = _pick(details, "financing", lambda f: f and f.get("rows"))
+    if not years:
+        return
+    rows = {}
+    for y in years:
+        for k, r in deficit.rows(details[y]).items():
+            rows.setdefault(k, {})[y] = r
+    labels = {k: r["label"] for y in years[::-1] for k, r in deficit.rows(details[y]).items()}  # newest wording wins
+    lines = [(labels[k], rows[k], "") for k, _, _ in deficit.ITEMS if k in rows]
+    lines.append(("Fiscal deficit (total financing)", {y: details[y]["financing"]["total"] for y in years}, "total"))
+    ws = _blocks(wb, "Deficit Financing", "Sources of financing the fiscal deficit", f"{unit}, with % of GDP. Source: Budget at a Glance, Sources of Financing Fiscal Deficit", years, lines, gdp)
+    ws.cell(row=ws.max_row + 2, column=1, value="Blank = not shown separately: older Budgets include T-bills in market borrowings. A negative figure reduces the financing.").font = Font(name="Arial", size=11, italic=True)
+    return years
+
+
+def debt_trend(wb, details):
+    trend = deficit.debt({}, details)
+    if not trend:
+        return
+    ws = wb.create_sheet("Debt Trend")
+    _title(ws, "Central government debt, % of GDP", "Latest year first. Source: Budget at a Glance, Trends in Debt")
+    _header(ws, 4, ["Year", "Estimate", "FRBM Act definition", "Change, points", "Statement of Liabilities"])
+    for r, x in enumerate(trend[::-1], 5):
+        band = r % 2 == 0
+        _body(ws, r, 1, _fy(x["fy"]), band=band)
+        _body(ws, r, 2, x["kind"], band=band)
+        _body(ws, r, 3, x["frbm"], "0.0", band=band)
+        _body(ws, r, 4, f"=C{r}-C{r + 1}" if r < 4 + len(trend) else "", "+0.0;-0.0;0.0", band=band)
+        _body(ws, r, 5, x["liabilities"], "0.0", band=band)
+    ws.cell(row=6 + len(trend), column=1, value="The FRBM Act definition values external debt at current exchange rates and adds extra-budgetary liabilities.").font = Font(name="Arial", size=11, italic=True)
+    ws.freeze_panes = "B5"
+    _widths(ws, first=16, rest=24, n=5)
+    return [x["fy"] for x in trend]
+
+
 def _key(name):
     return re.sub(r"\W+", " ", re.sub(r"\(.*?\)", "", name)).strip().lower()
 
@@ -458,7 +494,8 @@ def add_all(wb, details: dict, unit: str, gdp: dict | None = None) -> tuple[dict
             ("Cesses", lambda: cesses(wb, details, unit)), ("Expenditure", lambda: expenditure(wb, details, unit, gdp)),
             ("Major Items", lambda: major_items(wb, details, unit, gdp)), ("Major Items % of GDP", lambda: major_gdp(wb, details, unit, gdp)),
             ("Ministries", lambda: ministries(wb, details, unit)), ("Schemes", lambda: schemes(wb, details, unit)),
-            ("States", lambda: states(wb, details, unit))]
+            ("States", lambda: states(wb, details, unit)),
+            ("Deficit Financing", lambda: financing(wb, details, unit, gdp)), ("Debt Trend", lambda: debt_trend(wb, details))]
     out, failed = {}, []
     for name, job in jobs:
         try:

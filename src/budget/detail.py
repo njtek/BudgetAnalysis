@@ -3,7 +3,7 @@ subsidies) for a year from raw PDFs, cached as data/parsed/<year>_detail.json.""
 import json
 from pathlib import Path
 
-from . import expprofile, major, receipts, receipts_extra, expprofile_extra
+from . import deficit, expprofile, major, receipts, receipts_extra, expprofile_extra
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -48,7 +48,9 @@ def _add_base(out: dict, raw: Path) -> bool:
     for name, marker, fn in (("receipt.pdf", "abstract", lambda p: {"trends": receipts.trends(p), "abstract": receipts.abstract(p)}),
                              ("expenditure_profile.pdf", "ministries", expprofile.statements),
                              ("bag.pdf", "major_items", lambda p: {"major_items": major.read(p)}),
-                             ("bag.xlsx", "major_items", lambda p: {"major_items": major.read(p)})):
+                             ("bag.xlsx", "major_items", lambda p: {"major_items": major.read(p)}),
+                             ("bag.pdf", "financing", deficit.read),
+                             ("bag.xlsx", "financing", deficit.read)):
         p = raw / name
         if p.exists() and marker not in out:
             try:
@@ -57,6 +59,21 @@ def _add_base(out: dict, raw: Path) -> bool:
                 out.setdefault("errors", []).append(f"{name}: {e}")
             added = True
     return added
+
+
+def without_switches(det: dict) -> dict:
+    """Gross market borrowing and repayments without switches. The documents include them on both sides, but a switch
+    swaps one bond for another and raises no money, so the reports leave it out. Safe to apply twice."""
+    r = ((det or {}).get("trends") or {}).get("rows") or {}
+    sw = r.pop("switching", None)
+    fresh, gross, rep = r.pop("fresh_borrowings", None), r.get("gross_market_borrowings"), r.get("repayments")
+    less = lambda xs: [x if x is None or i >= len(sw) or sw[i] is None else x - sw[i] for i, x in enumerate(xs)] if sw else xs
+    if gross:
+        net = less(gross)
+        r["gross_market_borrowings"] = [fresh[i] if fresh and i < len(fresh) and fresh[i] else v for i, v in enumerate(net)]
+    if rep:
+        r["repayments"] = less(rep)
+    return det
 
 
 def load(year: int, data: Path) -> dict:
@@ -74,7 +91,7 @@ def load(year: int, data: Path) -> dict:
                 tmp = data / "parsed" / f"{year}_detail.json"
                 tmp.parent.mkdir(parents=True, exist_ok=True)
                 tmp.write_text(json.dumps(out))
-            return out
+            return without_switches(out)
     cache = data / "parsed" / f"{year}_detail.json"
     out = {}
     _add_base(out, raw)
@@ -82,4 +99,4 @@ def load(year: int, data: Path) -> dict:
     if out:
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps(out))
-    return out
+    return without_switches(out)

@@ -73,6 +73,12 @@ class Toolbox:
             self.missing.append(name)
             return f"{name} is not stored. Say in the report that this document was not available; the user can upload it in the app."
         self.used.append(name)
+        if name.endswith("_detail.json"):  # the model must see borrowing the way the report shows it
+            from .detail import without_switches
+            try:
+                raw = json.dumps(without_switches(json.loads(raw)))
+            except ValueError:
+                pass
         if key:
             try:
                 raw = json.dumps(json.loads(raw).get(key, f"no key {key}"))

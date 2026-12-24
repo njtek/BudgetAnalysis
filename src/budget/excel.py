@@ -140,16 +140,16 @@ def add_gdp_share(wb, parsed: dict):
     if not years:
         return
     ws = wb.create_sheet("% of GDP", 3)
-    ws.block_cols = {y: 2 + i * 6 for i, y in enumerate(years)}
-    _title(ws, "Budget items as % of nominal GDP", "Percent of GDP; pp = percentage points. Year-to-year comparisons use this sheet.")
+    ws.block_cols = {y: 2 + i * 8 for i, y in enumerate(years)}
+    _title(ws, "Budget items as % of nominal GDP", "Percent of GDP; pp = percentage points; bps = basis points. Year-to-year comparisons use this sheet.")
     keys = [k for k in dict.fromkeys(k for y in years for k in parsed[y]["items"]) if k != "gdp"]
     for i, y in enumerate(years):
-        c0 = 2 + i * 6
-        ws.merge_cells(start_row=4, start_column=c0, end_row=4, end_column=c0 + 5)
+        c0 = 2 + i * 8
+        ws.merge_cells(start_row=4, start_column=c0, end_row=4, end_column=c0 + 7)
         t = ws.cell(row=4, column=c0, value=f"{_fy(y)} vs {_fy(y - 1)}")
         t.font, t.fill = HDR, PatternFill("solid", fgColor=MID)
         t.alignment = Alignment(horizontal="center")
-        for j, h in enumerate(["Current BE", "Prev RE", "Prev BE", f"Actual {_fy(y - 2)}", "vs Prev RE (pp)", "vs Prev BE (pp)"]):
+        for j, h in enumerate(["Current BE", "Prev RE", "Prev BE", f"Actual {_fy(y - 2)}", "vs Prev RE (pp)", "vs Prev BE (pp)", "vs Prev RE (bps)", "vs Prev BE (bps)"]):
             c = ws.cell(row=5, column=c0 + j, value=h)
             c.font, c.border = HDR, BOX
             c.fill = PatternFill("solid", fgColor=NAVY)
@@ -166,8 +166,10 @@ def add_gdp_share(wb, parsed: dict):
             for j, base in ((4, c0 + 1), (5, c0 + 2)):
                 b = f"{get_column_letter(base)}{r}"
                 _body(ws, r, c0 + j, f'=IF(OR({b}="",{cur}=""),"",{cur}-{b})', "+0.00;-0.00;0.00", band=band)
+                d = f"{get_column_letter(c0 + j)}{r}"
+                _body(ws, r, c0 + j + 2, f'=IF({d}="","",{d}*100)', "+0;-0;0", band=band)
     ws.freeze_panes = "B6"
-    _widths(ws, n=1 + 6 * len(years))
+    _widths(ws, n=1 + 8 * len(years))
 
 
 LINK = Font(name="Arial", size=12, underline="single", color="0563C1")
@@ -177,6 +179,8 @@ ABOUT = {
     "Comparison": ("Summary", "Budget at a Glance items side by side for every year", "Budget at a Glance"),
     "BE vs Prev BE-RE": ("Summary", "Current BE against the previous year's BE and RE", "Budget at a Glance"),
     "% of GDP": ("Summary", "The same items as a share of GDP", "Budget at a Glance"),
+    "Deficit Financing": ("Summary", "How the fiscal deficit is funded: borrowing, small savings, cash", "Budget at a Glance"),
+    "Debt Trend": ("Summary", "Central government debt as a share of GDP", "Budget at a Glance"),
     "Revenue": ("Revenue", "Tax by type, non-tax revenue, States' share and capital receipts", "Receipt Budget"),
     "Receipts Trend": ("Revenue", "Receipts, borrowing and deficits, one column per year", "Receipt Budget"),
     "Cesses": ("Revenue", "Each cess and surcharge", "Receipt Budget"),

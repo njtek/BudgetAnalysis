@@ -43,7 +43,7 @@ def cesses(doc, year, detail):
     tot_re, tot_be = sum(x["re"] for x in rows), sum(x["be_next"] for x in rows)
     msg = f"Cesses and surcharges are budgeted at {_lc(tot_be)} in {C}, {_g(tot_be, tot_re).lstrip('+')} against RE-{P}"
     if comp and comp[0]["re"] and not comp[0]["be_next"]:
-        msg = f"GST compensation cess drops out of the {C} estimates; other cesses and surcharges total {_lc(tot_be)}"
+        msg = f"The {C} estimates exclude GST compensation cess; other cesses and surcharges total {_lc(tot_be)}"
     headline(doc, msg)
     g4 = NC.gdp_cols(year)
     if g4:
@@ -124,17 +124,17 @@ def maturity(doc, year, detail):
     doc.add_heading("Debt Maturity Profile", 1)
     headline(doc, f"Scheduled redemptions of {_lc(total)} fall due in {C}, with {h1 / total * 100:.0f}% in the first half")
     txt = (f"Dated securities of {_lc(t.get('market_loans', total - spl))} mature in {C}"
-           + (f", plus a provision of {_lc(t['switching_buyback'])} for switching and buy-backs" if t.get("switching_buyback") else "")
            + (f" and {_lc(spl)} of special bonds issued to the Food Corporation of India" if spl else "") + ".")
-    if gb and gb[-1]:
-        txt += f" Gross market borrowing is budgeted at {_lc(gb[-1])}, so **repayments absorb {(t.get('total_market') or total) / gb[-1] * 100:.0f}% of it** and net borrowing is the balance."
+    rep = ((detail.get("trends") or {}).get("rows") or {}).get("repayments")
+    if gb and gb[-1] and rep and rep[-1]:  # repayments here are net of switches, like gross borrowing
+        txt += f" Gross market borrowing is budgeted at {_lc(gb[-1])}, so **repayments absorb {rep[-1] / gb[-1] * 100:.0f}% of it** and net borrowing is the balance."
     txt += f" The heaviest month is {biggest[0]}, at {_lc(biggest[1])}; the market has to absorb the matching supply and reinvestment flows around those dates."
     para(doc, txt)
     _img(doc, charts.grouped([m for m, _ in mon], {"Redemptions": [v for _, v in mon]}, f"Scheduled redemptions by month, {C} (Rs lakh crore)", fmt="0.00"))
     out = [[r["security"], r["date"], _n(r["amount"])] for r in sorted(rows, key=lambda r: __import__("datetime").datetime.strptime(r["date"], "%d-%b-%Y"))]
     out.append(["Total scheduled repayments", "", _n(total)])
     tbl(doc, ["Security", "Maturity", "Rs crore"], out, widths=[260, 100, 100], bold_rows=(len(out) - 1,), title="Securities due for discharge",
-        src="Source: Union Budget documents; Receipt Budget, Annexure 14. Excludes the switching and buy-back provision.")
+        src="Source: Union Budget documents; Receipt Budget, Annexure 14. Excludes switches and buy-backs.")
 
 
 def arrears(doc, year, detail):
@@ -210,7 +210,7 @@ def revisions(doc, year, detail):
         out.append(["Total", _n(T_["actual"]), _n(T_["re"]), _n(T_["be_next"]), _g(T_["be_next"], T_["re"])])
         if g4:
             out.append(["   as % of GDP", f"{T_['actual'] / g4[0] * 100:.2f}%" if g4[0] else "", f"{T_['re'] / g4[2] * 100:.2f}%", f"{T_['be_next'] / g4[3] * 100:.2f}%",
-                        f"{NC.signed((T_['be_next'] / g4[3] - T_['re'] / g4[2]) * 100)} pp"])
+                        NC.bp((T_['be_next'] / g4[3] - T_['re'] / g4[2]) * 100)])
         sa = tr.get("special_assistance_loan")
         if sa and sa["re"]:
             para(doc, f"Special capital-investment loans to States rise to {_lc(sa['be_next'])} from {_lc(sa['re'])}, which supports State capex but adds to the Centre's lending and to States' debt.")

@@ -4,6 +4,7 @@ All inputs are parsed Budget numbers (Rs crore). Nothing here needs an API key.
 """
 from statistics import median
 
+from .analyst import bp as _bp
 from .analyst import inr
 from .detail import gdp_table
 
@@ -57,14 +58,12 @@ def borrowing_rows(detail):
     gr, nt, rp, fd = r["gross_market_borrowings"], r.get("net_market_borrowings", [0] * n), r.get("repayments", [0] * n), r.get("fiscal_deficit", [0] * n)
     yoy = lambda xs: [None] + [_g(xs[i], xs[i - 1]) for i in range(1, n)]
     div = lambda a, b: [x / y if x is not None and y else None for x, y in zip(a, b)]
-    rows = [("Gross market borrowings (Rs crore)", gr, "n"), ("  of which fresh", r.get("fresh_borrowings"), "n"),
-            ("  of which switching", r.get("switching"), "n"), ("Less: repayments", rp, "n"),
+    rows = [("Gross market borrowings (Rs crore)", gr, "n"), ("Less: repayments", rp, "n"),
             ("Net market borrowings (Rs crore)", nt, "n"), ("T-bills / short-term, net", r.get("short_term_borrowings"), "n"),
             ("Small savings, net", r.get("small_savings_net"), "n"), ("Fiscal deficit", fd, "n"),
             ("Gross, growth y/y", yoy(gr), "p"), ("Net, growth y/y", yoy(nt), "p"),
             ("Gross as % of GDP", div(gr, gdp), "p"), ("Net as % of GDP", div(nt, gdp), "p"),
-            ("Net G-sec as % of fiscal deficit", div(nt, fd), "p"), ("Repayments as % of gross (rollover load)", div(rp, gr), "p"),
-            ("Switching as % of gross", div(r.get("switching") or [0] * n, gr), "p")]
+            ("Net G-sec as % of fiscal deficit", div(nt, fd), "p"), ("Repayments as % of gross (rollover load)", div(rp, gr), "p")]
     return yrs, kinds, [(a, b, c) for a, b, c in rows if b]
 
 
@@ -100,7 +99,7 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
         c = fd["be_next"] / g["be_next"] * 100
         d = c - expect["fd"]
         s_ = "positive" if d < -0.05 else "negative" if d > 0.05 else "neutral"
-        surprise.append(("Fiscal deficit vs consensus", f"{c:.1f}% of GDP against {expect['fd']:.1f}% expected ({d:+.2f} pp).", s_, "expectation"))
+        surprise.append(("Fiscal deficit vs consensus", f"{c:.1f}% of GDP against {expect['fd']:.1f}% expected ({_bp(d)}).", s_, "expectation"))
     for key, lab, k in (("net", "Net borrowing vs consensus", "net_market_borrowings"), ("gross", "Gross borrowing vs consensus", "gross_market_borrowings")):
         v = last(k)
         if expect.get(key) is not None and v:
@@ -112,7 +111,7 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
     if fd.get("be_next") and fd.get("re") and g.get("be_next") and g.get("re"):
         c, p = fd["be_next"] / g["be_next"] * 100, fd["re"] / g["re"] * 100
         s = "positive" if c < p - 0.05 else "negative" if c > p + 0.05 else "neutral"
-        out.append(("Fiscal deficit path", f"{c:.1f}% of GDP in BE vs {p:.1f}% in RE ({c - p:+.2f} pp).", s))
+        out.append(("Fiscal deficit path", f"{c:.1f}% of GDP in BE vs {p:.1f}% in RE ({_bp(c - p)}).", s))
     nt, ntp = last("net_market_borrowings"), last("net_market_borrowings", -2)
     if nt and ntp:
         gg = nt / ntp - 1
@@ -149,8 +148,8 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
         a, b = ip["be_next"] / rr["be_next"] * 100, ip["re"] / rr["re"] * 100
         out.append(("Interest burden", f"Interest takes {a:.1f}% of revenue receipts (RE: {b:.1f}%).", "negative" if a > b + 0.3 else "positive" if a < b - 0.3 else "neutral"))
     if rev:
-        st = [x for x in rev["rows"] if x["verdict"] == "Stretch" and x["key"] in KEYS + ["net_tax_revenue"]]
-        out.append(("Revenue assumptions", ("Stretch assumptions in " + ", ".join(x["label"][:1].lower() + x["label"][1:] if x["label"][1:2].islower() else x["label"] for x in st) + " raise the risk of a shortfall and extra borrowing.") if st else "No tax head looks stretched, so slippage risk is limited.", "negative" if st else "positive"))
+        st = [x for x in rev["rows"] if x["verdict"] == "Ambitious" and x["key"] in KEYS + ["net_tax_revenue"]]
+        out.append(("Revenue assumptions", ("Ambitious assumptions in " + ", ".join(x["label"][:1].lower() + x["label"][1:] if x["label"][1:2].islower() else x["label"] for x in st) + " raise the risk of a shortfall and extra borrowing.") if st else "No tax head appears ambitious, so the risk of slippage is limited.", "negative" if st else "positive"))
     out = [t if len(t) == 4 else (*t, "last year") for t in out]
     sign = {"positive": 1, "negative": -1}
     if surprise:
@@ -254,22 +253,22 @@ def judge(x, found, ng, prev_found=()):
     if ends and x["vals"][2] > ends:
         like = x["vals"][3] / (x["vals"][2] - ends) - 1
         x["like"] = like
-        view = "Conservative" if like < ng * 0.75 else "Realistic" if like <= ng * 1.15 else "Stretch"
-        return view, (f"The fall is a change of scope: the compensation cess of Rs {inr(ends)} crore drops out. Like for like, GST grows {like * 100:.1f}%, "
-                      + ("below nominal GDP growth, so the target is cautious." if view == "Conservative" else "in line with the economy." if view == "Realistic" else "faster than the economy."))
-    if v == "Stretch":
+        view = "Conservative" if like < ng * 0.75 else "Realistic" if like <= ng * 1.15 else "Ambitious"
+        return view, (f"The decline reflects a change in coverage, as compensation cess of Rs {inr(ends)} crore is no longer included. Like for like, GST grows {like * 100:.1f}%, "
+                      + ("below nominal GDP growth, so the target is conservative." if view == "Conservative" else "in line with the economy." if view == "Realistic" else "faster than the economy."))
+    if v == "Ambitious":
         if sum(f["effect"] for f in found) > 0:
-            return "Stretch, part explained", (f"The announcements justify part of the step-up: {say(ups)}." + (f" Against that stands {say(downs)}." if downs else "")
+            return "Ambitious, part explained", (f"The announcements justify part of the step-up: {say(ups)}." + (f" Against that stands {say(downs)}." if downs else "")
                                                + " The rest needs better compliance or faster growth.")
         if ups:
-            return "Stretch", f"The announcements pull both ways, with {say(ups)} on one side and {say(downs)} on the other, so they do not justify growth this far above the record."
+            return "Ambitious", f"The announcements pull both ways, with {say(ups)} on one side and {say(downs)} on the other, and do not fully account for growth this far above the historical trend."
         if downs:
-            return "Stretch", f"The announcements make the target harder, not easier: they include {say(downs)}. Growth and compliance have to do all the work."
-        return "Stretch", "No announcement in the Budget explains the step-up, so it rests on growth and compliance."
+            return "Ambitious", f"The announcements add to the challenge: they include {say(downs)}. The target therefore relies on growth and compliance."
+        return "Ambitious", "No announcement in the Budget explains the step-up, so it rests on growth and compliance."
     if v == "Conservative":
         if downs:
-            return "Conservative, explained", f"The low figure reflects policy: {say(downs)}. It is less of a cushion than it looks."
-        return v, ("No announcement explains the low figure, so there is a genuine cushion" + (f", helped by {say(ups)}." if ups else "."))
+            return "Conservative, explained", f"The low figure reflects policy: {say(downs)}. The headroom is therefore smaller than the headline figure suggests."
+        return v, ("No announcement explains the low figure, which suggests some headroom" + (f", helped by {say(ups)}." if ups else "."))
     tail = []
     if ups:
         tail.append(f"a gain from {say(ups)}")
@@ -312,15 +311,15 @@ def revenue(year, detail, details, speech=None):
         hg = median(grow[-5:]) if grow else None
         hg_n = len(grow[-5:])
         if k == "disinvestment_misc_capital":
-            verdict = "Stretch" if nx > re_ * 1.5 or (hit is not None and hit < 0.8 and nx > re_) else "Realistic"
+            verdict = "Ambitious" if nx > re_ * 1.5 or (hit is not None and hit < 0.8 and nx > re_) else "Realistic"
         elif g_be is None:
             verdict = "n/a"
         else:
             hi = max(ng * 1.15, (hg + 0.03) if hg is not None else 0)
             lo = min(ng * 0.75, (hg - 0.03) if hg is not None else 1)
-            verdict = "Stretch" if g_be > hi else "Conservative" if g_be < lo else "Realistic"
+            verdict = "Ambitious" if g_be > hi else "Conservative" if g_be < lo else "Realistic"
             if verdict == "Realistic" and hit is not None and hit < 0.96 and bu and bu > 1.0:
-                verdict = "Stretch"
+                verdict = "Ambitious"
         why = f"Budgeted growth of {g_be * 100:.1f}% compares with nominal GDP growth of {ng * 100:.1f}%" + (f" (buoyancy {bu:.2f})." if bu is not None else ".")
         if hg is not None and hit is not None:
             why += (f" Over the last {hg_n} years collections grew a median {hg * 100:.1f}% a year and came in at {hit * 100:.0f}% of the Budget Estimate"

@@ -4,6 +4,7 @@ Stored in <year>_detail.json as "major_items": {"rows": [{key, label, actual, be
 "notes": [...]}. Rows follow the published order and add up to the total, except "of which" rows (memo = True)."""
 import re
 
+from .analyst import bps
 from . import tabular as T
 
 COLS = ["actual", "be", "re", "be_next"]
@@ -179,10 +180,10 @@ def points(rows, total: dict, gdp: dict | None, last: str, ng=None, notes=()) ->
     big = sorted(named, key=lambda r: -(r["be_next"] or 0))[:5]
     if len(big) == 5 and total.get("be_next"):
         s = sum(r["be_next"] for r in big)
-        out.append(("layers", "Where the money sits", f"{_join([big[0]['name']] + [_lc(r['name']) for r in big[1:]])} take **{s / total['be_next'] * 100:.0f}% of all spending**" + (f", or {s / g['be_next'] * 100:.1f}% of GDP. " if g.get("be_next") else ". ") +
+        out.append(("layers", "Largest heads", f"{_join([big[0]['name']] + [_lc(r['name']) for r in big[1:]])} take **{s / total['be_next'] * 100:.0f}% of all spending**" + (f", or {s / g['be_next'] * 100:.1f}% of GDP. " if g.get("be_next") else ". ") +
                     f"Interest alone is {next((r['be_next'] for r in named if r['key'] == 'interest'), 0) / total['be_next'] * 100:.0f}%."))
     up, down = movers(rows)
-    f = lambda r: f"{_lc(r['name'])} ({r['pp']:+.2f} points to {r['share']:.2f}%)"
+    f = lambda r: f"{_lc(r['name'])} ({r['pp']:+.2f} points {bps(r['pp'])} to {r['share']:.2f}%)"
     if up and down:
         rise, gain = [r for r in named if (r["growth"] or 0) > 0], [r for r in named if (r["pp"] or 0) >= 0.005]
         t = "Gains: " + _join(f(r) for r in up) + ". Losses: " + _join(f(r) for r in down) + "."
@@ -190,7 +191,7 @@ def points(rows, total: dict, gdp: dict | None, last: str, ng=None, notes=()) ->
     late = sorted((r for r in named if r["used"] and r["used"] < 0.85 and (r["growth"] or 0) > 0.15 and r["be"] >= 20000), key=lambda r: -r["be"])[:4]
     if late:
         b, p, n = (sum(r[c] for r in late) for c in ("be", "re", "be_next"))
-        out.append(("refresh-cw", "Catch-up, not expansion", f"{_join([late[0]['name']] + [_lc(r['name']) for r in late[1:]])} spent {p / b * 100:.0f}% of the {last} budget. Together they rise {(n / p - 1) * 100:.0f}% over the revised figure but are **{'only ' if n > b else ''}{abs(n / b - 1) * 100:.0f}% {'above' if n >= b else 'below'} last year's budget**."))
+        out.append(("refresh-cw", "Recovery from a low base", f"{_join([late[0]['name']] + [_lc(r['name']) for r in late[1:]])} spent {p / b * 100:.0f}% of the {last} budget. Together they rise {(n / p - 1) * 100:.0f}% over the revised figure but are **{'only ' if n > b else ''}{abs(n / b - 1) * 100:.0f}% {'above' if n >= b else 'below'} last year's budget**."))
     over = sorted((r for r in named if r["used"] and r["used"] > 1.05 and r["re"] - r["be"] > 5000), key=lambda r: r["be"] - r["re"])[:3]
     if over:
         t = _join(f"{_lc(r['name']) if i else r['name'] + ' overshot'} by Rs {inr(r['re'] - r['be'])} crore ({(r['used'] - 1) * 100:.0f}%)" for i, r in enumerate(over))

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import requests
 
-from . import detail, docyear, fetch, major, parse, quality
+from . import deficit, detail, docyear, fetch, major, parse, quality
 from .fetch import budget_year
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -110,6 +110,24 @@ def major_check(pdf: Path, det: dict, year: int) -> tuple[str, bool]:
     return f"Budget {year}: {size}, " + (f"different from stored: {', '.join(diff)}" if diff else "same as stored"), bool(diff)
 
 
+def financing_check(pdf: Path, det: dict, year: int) -> tuple[str, bool]:
+    """Same check for deficit financing and the debt trend (the chart is printed from Budget FY27 on)."""
+    try:
+        new = deficit.read(pdf)
+    except Exception as e:
+        return f"Budget {year}: deficit financing not read ({e})", True
+    if not new.get("financing"):
+        return f"Budget {year}: Sources of Financing Fiscal Deficit not found in Budget at a Glance", True
+    lost = year >= 2026 and not new.get("debt_trend")
+    if lost:
+        print(f"::notice::debt chart text: {deficit.chart_text(pdf)}")  # what the reader saw, to fix it from the run page
+    diff = [k for k in ("financing", "debt_trend") if new.get(k) and det.get(k) and
+            ([(r["key"], *(r[c] for c in deficit.COLS)) for r in new[k]["rows"]] != [(r["key"], *(r[c] for c in deficit.COLS)) for r in det[k]["rows"]]
+             if k == "financing" else new[k] != det[k])]
+    size = f"{len(new['financing']['rows'])} financing lines and {len(new.get('debt_trend') or [])} years of debt read from the PDF"
+    return f"Budget {year}: {size}, " + (f"different from stored: {', '.join(diff)}" if diff else "debt trend chart not read" if lost else "same as stored"), bool(diff) or lost
+
+
 def run(year: int, probe=False, data: Path | None = None) -> dict:
     cfg = json.loads(fetch.CFG.read_text())
     data = data or ROOT / "data"
@@ -153,9 +171,10 @@ def run(year: int, probe=False, data: Path | None = None) -> dict:
         report["check"] = quality.continuity(new, prev) + [f"not found: {k}" for k in new["missing"]]
     det = detail.load(year, data)
     report["check"] = report.get("check", []) + det.get("errors", [])
-    text, problem = major_check(raw / "bag.pdf", det, year)
-    print(f"::{'warning' if problem else 'notice'}::{text}")  # shown on the run's page
-    report["check"] += [text] if problem else []
+    for check in (major_check, financing_check):
+        text, problem = check(raw / "bag.pdf", det, year)
+        print(f"::{'warning' if problem else 'notice'}::{text}")  # shown on the run's page
+        report["check"] += [text] if problem else []
     if "speech" in got:
         from . import commentary
         sp = data / "speech" / f"{year}.txt"

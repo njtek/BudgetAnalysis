@@ -70,3 +70,12 @@ def test_bonds_section_lines():
     RD.bonds_section(d, {"summary": {"sgb": {"hits": 1, "docs": ["eb_all"]}}, "hits": hits}, 2026)
     txt = "\n".join(p.text for p in d.paragraphs)
     assert "Interest on Sovereign Gold Bond Scheme 2015: BE FY27 Rs 2,345 crore" in txt
+
+
+def test_gross_borrowing_leaves_out_switches():
+    from budget import detail
+    d = detail.without_switches({"trends": {"rows": R.parse_trends(L("rcpt_trends_2026.txt"))["rows"]}})
+    r = d["trends"]["rows"]
+    assert r["gross_market_borrowings"][-1] == 1720000 and r["repayments"][-1] == 546790
+    assert r["gross_market_borrowings"][-1] - r["repayments"][-1] == r["net_market_borrowings"][-1]
+    assert "switching" not in r and detail.without_switches(d)["trends"]["rows"]["repayments"][-1] == 546790

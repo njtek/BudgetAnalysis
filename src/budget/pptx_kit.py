@@ -329,7 +329,7 @@ def table(slide, x, y, widths, heads, rows, name, size=11.5, left=(0,), strong=(
             _edge(c)
             p = c.text_frame.paragraphs[0]
             p.alignment = PP_ALIGN.LEFT if j in left else PP_ALIGN.CENTER if j == signal else PP_ALIGN.RIGHT
-            tone = {"Positive": BLUE, "Conservative": BLUE, "Negative": ORANGE, "Stretch": ORANGE}.get(str(v).split(",")[0]) if j == signal and i else None
+            tone = {"Positive": BLUE, "Conservative": BLUE, "Negative": ORANGE, "Ambitious": ORANGE}.get(str(v).split(",")[0]) if j == signal and i else None
             write(p, str(v), size, WHITE if i == 0 else tone or (NAVY if i - 1 in strong else INK), bold=i == 0 or i - 1 in strong or j == focus or tone is not None)
     return gf
 

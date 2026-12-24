@@ -114,12 +114,12 @@ def funded(text: str, detail: dict, n=10) -> list[dict]:
         if not listed:
             read = "Scheme list not available"
         elif be is None:
-            read = "No scheme line found under this name; watch the supplementary demands"
+            read = "No scheme line found under this name; check the supplementary demands"
         else:
             share = be / a["crore"]
             pace = be / (a["crore"] / a["years"]) if a["years"] else None
-            read = (f"Well funded from the start: {share * 100:.0f}% in year one" if share >= 0.2 else
-                    f"Slow start: {share * 100:.1f}% in year one" + (f", against {100 / a['years']:.0f}% for an even pace" if pace is not None and pace < 0.8 else ""))
+            read = (f"Substantial first-year funding: {share * 100:.0f}% in year one" if share >= 0.2 else
+                    f"Limited first-year funding: {share * 100:.1f}% in year one" + (f", against {100 / a['years']:.0f}% for an even pace" if pace is not None and pace < 0.8 else ""))
         out.append({**a, "be": be, "read": read})
     return out
 
@@ -203,7 +203,7 @@ def section(doc, year, speeches: dict, detail=None, parsed=None):
     doc.add_heading("Budget Speech: Analysis", 1)
     cx, fd, g = it.get("capital_expenditure", {}), it.get("fiscal_deficit", {}), it.get("gdp", {})
     if hit:
-        headline(doc, f"The ambition is multi-year; {C} funds {prov / tot * 100:.0f}% of the outlays that can be traced" if prov / tot < 0.5
+        headline(doc, f"Outlays are multi-year; {C} funds {prov / tot * 100:.0f}% of the outlays that can be traced" if prov / tot < 0.5
                  else f"The new commitments are backed by money: {prov / tot * 100:.0f}% of the traceable outlay is in the {C} estimates")
     else:
         headline(doc, "The Speech leans on policy change more than on new spending")
@@ -211,29 +211,29 @@ def section(doc, year, speeches: dict, detail=None, parsed=None):
         c1, c0 = cx["be_next"] / g["be_next"] * 100, cx["re"] / g["re"] * 100
         f1, f0 = fd["be_next"] / g["be_next"] * 100, fd["re"] / g["re"] * 100
         txt = f"Capital expenditure is {c1:.2f}% of GDP against {c0:.2f}% in RE-{P}, while the deficit moves to {f1:.1f}% from {f0:.1f}%."
-        txt += (" **Raising investment while borrowing less** is a commendable combination." if c1 > c0 + 0.005 and f1 < f0 else
-                " Investment holds its share of the economy while the deficit narrows, which is a creditable balance." if c1 >= c0 - 0.05 and f1 <= f0 else
-                " Investment gives up some ground, so the growth push rests more on private and State spending.")
+        txt += (" **Capital expenditure rises as a share of GDP while the deficit falls.**" if c1 > c0 + 0.005 and f1 < f0 else
+                " Capital expenditure holds its share of GDP while the deficit narrows." if c1 >= c0 - 0.05 and f1 <= f0 else
+                " Capital expenditure falls as a share of GDP, so growth depends more on private and State spending.")
         bullet(doc, txt, lead="Priorities.")
     if hit:
         rest = len(asks) - len(hit)
         bullet(doc, f"The Speech names {len(asks)} outlays of Rs 50 crore or more. {'All' if not rest else len(hit)} can be traced to a scheme line: Rs {inr(tot)} crore announced, Rs {inr(prov)} crore provided in {C}."
-               + (" **The demand impulse this year is therefore small**, and later Budgets decide how much of the plan is delivered." if prov / tot < 0.25 else " That gives the programmes a credible start."), lead="Funding.")
+               + (" **The demand effect this year is therefore limited**; delivery depends on later Budgets." if prov / tot < 0.25 else " First-year funding supports an early start."), lead="Funding.")
     if any(k["be"] for k in kept):
         used = sum(k["re"] for k in kept if k["be"]) / sum(k["be"] for k in kept)
         budgeted = [k for k in kept if k["used"] is not None]
         slow = [k for k in budgeted if k["used"] < 0.4]
         bullet(doc, f"Of the outlays named in the {P} Speech that carry a scheme line, {used * 100:.0f}% of the first-year budget is expected to be spent (RE over BE)."
-               + (f" {join_and(k['name'] for k in slow[:3])} {'has' if len(slow[:3]) == 1 else 'have'} barely started, so **first-year provisions for new schemes deserve a discount**." if slow else " That is a good record and supports this year's plans."), lead="Track record.")
+               + (f" {join_and(k['name'] for k in slow[:3])} {'has' if len(slow[:3]) == 1 else 'have'} barely started, so **first-year provisions for new schemes carry execution risk**." if slow else " This supports the delivery assumptions for this year."), lead="Track record.")
     far = long_dated(text, year)
     if far:
         n = len(far)
         bullet(doc, f"{'One tax or duty measure has' if n == 1 else f'{n} tax or duty measures have'} a stated life of five years or more. The longest: {far[0]['text']}"
-               " Fixing the rules this far ahead is a welcome step, because it lets investors price long-lived projects.", lead="Certainty.")
+               " Long-dated rules help investors price long-lived projects.", lead="Certainty.")
     d = delivery(text)
     if d["plans"] >= 10:
-        bullet(doc, f"About {round(d['shared'] / d['plans'] * 100)}% of the spending and scheme proposals depend on State participation, competitive bids or private partners. Results there hinge on response, not on central money alone."
-               + (f" {join_and(d['panels'][:2])} will only report later, so those reforms are intentions for now." if d["panels"] else ""), lead="Delivery.")
+        bullet(doc, f"About {round(d['shared'] / d['plans'] * 100)}% of the spending and scheme proposals depend on State participation, competitive bids or private partners. Outcomes depend on participation as well as central funding."
+               + (f" {join_and(d['panels'][:2])} will report later, so details of those reforms are still awaited." if d["panels"] else ""), lead="Delivery.")
     if asks:
         top = asks[:8]
         if hit:

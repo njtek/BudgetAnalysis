@@ -179,7 +179,7 @@ def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, li
                     (f" vs {gp * 100:.2f}% in {P}.", "")])
         if parsed["items"].get("fiscal_deficit", {}).get("be_next"):
             r = parsed["items"]["fiscal_deficit"]["be_next"] / gt[year] * 100
-            out[-1].append((f" It matters: growth one point lower would lift the deficit ratio by about {r * 0.01 / (1 + gc) :.2f} pp on its own.", ""))
+            out[-1].append((f" If growth were one point lower, this would raise the deficit ratio by about {r * 0.01 / (1 + gc) :.2f} pp ({r * 1 / (1 + gc):.0f}bps) on its own.", ""))
     fd = v.get("fiscal_deficit", {})
     # 2 FD prev year RE vs BE
     if fd.get("re") and fd.get("be"):
@@ -200,7 +200,7 @@ def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, li
             if cur < prv - 0.0005:
                 n_ = ((detail.get("trends") or {}).get("rows") or {}).get("net_market_borrowings") or [0, 0]
                 heavy = len(n_) > 1 and n_[-2] and n_[-1] / n_[-2] - 1
-                seg.append((f" A lower ratio helps bonds, but net supply that is {heavy * 100:.0f}% heavier works the other way." if heavy and heavy > 0.05 else " Supportive for bonds.", "take"))
+                seg.append((f" The lower ratio supports bonds, although {heavy * 100:.0f}% higher net supply offsets this." if heavy and heavy > 0.05 else " Supportive for bonds.", "take"))
             elif cur > prv + 0.0005:
                 seg.append((" Adverse for bonds.", "take"))
             else:
@@ -222,7 +222,7 @@ def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, li
         wk = weekly_supply(detail, prev_detail)
         seg = [(f"Gross market borrowing for BE-{C} at Rs {A.lakh(gb)} lakh cr, {'up' if gb > gbp else 'down'} from Rs {A.lakh(gbp)} lakh cr in RE-{P}.", "")]
         if wk and wk["prev_be"]:
-            seg.append((f" Without bond switches, new supply is about Rs {A.inr(wk['cur'])} cr a week, against Rs {A.inr(wk['prev_be'])} cr budgeted last year and Rs {A.inr(wk['prev'])} cr in the latest estimate.", ""))
+            seg.append((f" Gross supply is about Rs {A.inr(wk['cur'])} cr a week, against Rs {A.inr(wk['prev_be'])} cr budgeted last year and Rs {A.inr(wk['prev'])} cr in the latest estimate.", ""))
         out.append(seg)
     # 6 capex
     cx = v.get("capital_expenditure", {})
@@ -242,9 +242,9 @@ def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, li
         b = tg / gg if gg else None
         seg = [(f"Net tax revenue budgeted to grow {tg * 100:.1f}% in BE-{C} over RE-{P} against nominal GDP growth of {gg * 100:.1f}%" + (f" (buoyancy {b:.2f})." if b else "."), "")]
         if b and b > 1.05:
-            seg.append((" The revenue assumption is demanding relative to growth.", "take"))
+            seg.append((" The revenue assumption is ambitious relative to nominal growth.", "take"))
         elif b and b < 0.95:
-            seg.append((" The total looks modest; the individual taxes are tested in the revenue section.", "take"))
+            seg.append((" The aggregate assumption is modest; individual taxes are assessed in the revenue section.", "take"))
         out.append(seg)
     # 9 interest burden
     ip, rr = v.get("interest_payments", {}), v.get("revenue_receipts", {})

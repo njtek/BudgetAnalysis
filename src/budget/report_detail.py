@@ -8,7 +8,7 @@ from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 
 _LEAD = re.compile(r"^[\d.]+\s*")
-from . import analyst, charts, design, major
+from . import analyst, charts, deficit, design, major
 from . import norm as NC
 from .analyst import inr
 from .norm import gdp_cols, gdp_years
@@ -77,7 +77,7 @@ def _cols(year):
 
 
 def _gh(year, g4):
-    return [f"BE-{fy(year)}, % of GDP", "Change vs RE, pp"] if g4 else []
+    return [f"BE-{fy(year)}, % of GDP", "Change vs RE, bps"] if g4 else []
 
 
 def note(doc, text):
@@ -100,8 +100,7 @@ def borrowing(doc, year, detail):
                                    "Small savings (net)": rows_.get("small_savings_net", []),
                                    "Short-term (T-bills)": [max(x, 0) for x in rows_.get("short_term_borrowings", [])]},
                                   "Financing mix (positive items)", gdp=gdp_years(yrs)))
-    keys = [("gross_market_borrowings", "Gross market borrowings"), ("fresh_borrowings", "  of which fresh"),
-            ("switching", "  of which switching"), ("repayments", "Less repayments"),
+    keys = [("gross_market_borrowings", "Gross market borrowings"), ("repayments", "Less repayments"),
             ("net_market_borrowings", "Net market borrowings"), ("short_term_borrowings", "Short-term borrowings (T-bills)"),
             ("small_savings_net", "Small savings (net)"), ("fiscal_deficit", "Fiscal deficit")]
     heads = ["Rs crore"] + [fy(y) + (" " + k if k and k != "Actual" else "") for y, k in zip(yrs, kinds or [""] * len(yrs))]
@@ -169,6 +168,37 @@ def spending_mix(doc, year, detail, gdp=None):
     note(doc, "Source: Expenditure Profile, Statement 1.")
 
 
+def financing(doc, year, detail, details=None):
+    """How the fiscal deficit is funded, and the debt trend."""
+    rows_, total = deficit.rows(detail), (detail.get("financing") or {}).get("total")
+    C, P = fy(year), fy(year - 1)
+    if rows_:
+        g4 = NC.gdp_cols(year)
+        doc.add_heading("Deficit financing", 2)
+        headline(doc, deficit.headline(detail))
+        for _, lead, text in deficit.points(detail, year, C, P):
+            _bullet(doc, text, lead=lead + ".")
+        line = lambda label, r: [label] + [_n(r[c]) for c in deficit.COLS] + (NC.cells([r[c] for c in deficit.COLS], g4) if g4 else [])
+        body = [line(r["label"], r) for r in rows_.values()] + [line("Fiscal deficit", total)]
+        table(doc, ["Rs crore"] + _cols(year) + _gh(year, g4), body, title="Sources of financing the fiscal deficit", strong=[len(body) - 1])
+        note(doc, "Source: Union Budget, Budget at a Glance, Sources of Financing Fiscal Deficit." + (" bps = basis points of GDP." if g4 else ""))
+        if g4 and g4[3] and g4[2]:
+            short = {"market": "Market borrowing", "tbill": "T-bills", "small_savings": "Small savings", "spf": "Provident funds", "other": "Other receipts", "external": "External debt", "cash": "Cash draw-down"}
+            add_image(doc, charts.shares([(short[k], r["be_next"] / g4[3] * 100, r["re"] / g4[2] * 100) for k, r in rows_.items()], f"BE-{C}", f"RE-{P}", "Deficit financing, % of GDP", n=7))
+    trend = [x for x in deficit.debt(detail, details) if x["fy"] <= year]
+    if not trend:
+        return
+    doc.add_heading("Government debt", 2)
+    for _, lead, text in deficit.debt_points(trend, year):
+        _bullet(doc, text, lead=lead + ".")
+    cats = [fy(x["fy"]) + (f" {x['kind']}" if x["kind"] != "Actual" else "") for x in trend]
+    add_image(doc, charts.Chart("line", cats, [("FRBM Act definition", [x["frbm"] for x in trend], charts.PAL[0]), ("Statement of Liabilities", [x["liabilities"] for x in trend], charts.PAL[1])],
+                                "Central government debt, % of GDP", "0.0", axis_title="% of GDP"))
+    table(doc, ["Year", "Estimate", "FRBM Act definition, % of GDP", "Statement of Liabilities, % of GDP"],
+          [[fy(x["fy"]), x["kind"], f"{x['frbm']:.1f}", f"{x['liabilities']:.1f}"] for x in trend[::-1]], title="Debt to GDP")
+    note(doc, "Source: Union Budget, Budget at a Glance, Trends in Debt.")
+
+
 def major_items(doc, year, detail, details=None):
     """Expenditure of Major Items: full table with % of GDP, what moves, and the eight-year record."""
     m = detail.get("major_items") or {}
@@ -185,7 +215,7 @@ def major_items(doc, year, detail, details=None):
     line = lambda label, r: [label] + [_n(r[c]) for c in major.COLS] + [_g(r["be_next"], r["re"])] + (NC.cells([r[c] for c in major.COLS], g4) if g4 else [])
     body = [line(r["label"].replace("(incl. Union Territories)", "(incl. UTs)"), r) for r in rows_] + [line("Grand Total", m["total"])]
     table(doc, ["Rs crore"] + _cols(year) + [f"BE-{C} over RE-{P}"] + _gh(year, g4), body, title="Expenditure of major items", strong=[len(body) - 1])
-    note(doc, "Source: Union Budget, Budget at a Glance, Expenditure of Major Items. pp = percentage points of GDP; UTs = Union Territories.")
+    note(doc, "Source: Union Budget, Budget at a Glance, Expenditure of Major Items. bps = basis points of GDP; UTs = Union Territories.")
     if g4:
         up, down = major.movers(rows_, 4)
         add_image(doc, charts.share_moves([(r["name"], r["pp"]) for r in up + down[::-1]], f"Change in share of GDP, BE-{C} over RE-{P}, percentage points"))
@@ -381,18 +411,18 @@ def market_reaction(doc, year, market, live=None):
         txt += f" ({nx:+.1f}%)."
         if wk is not None:
             txt += f" By {live['week_date'].day} {live['week_date']:%B} the index stood {abs(wk):.1f}% {'above' if wk >= 0 else 'below'} its pre-Budget close, " + \
-                   ("so **the first reaction did not last**." if wk * bench < 0 else "so **the first reaction held**.")
+                   ("so **the initial move reversed**." if wk * bench < 0 else "so **the initial move was sustained**.")
         _bullet(doc, txt, lead="Staying power.")
     beat, lag = [n for n in sect if got[n][1] > bench + 0.5], [n for n in sect if got[n][1] < bench - 0.5]
     if beat or lag:
         _bullet(doc, " ".join(x for x in (f"{join_and(nice(n) for n in beat[:4])} beat the index by more than half a point." if beat else "",
                                           f"{join_and(nice(n) for n in lag[::-1][:4])} lagged it by as much." if lag else "") if x)
-                + " The gap to the index is the better gauge of the Budget itself, because the index also carries global news.", lead="Relative moves.")
+                + " Performance relative to the index is a better indicator of the Budget effect, as the index also reflects global news.", lead="Relative moves.")
     bd = LM.bonds(live)
     if bd:
         _bullet(doc, f"The 10-year benchmark G-sec price index {'gained' if bd[1] > 0 else 'lost'} {abs(bd[1]):.2f}% on {bd[0].day} {bd[0]:%B}"
                 + (", the first day bonds traded after the Budget" if bd[0] != day else "") + f". Yields therefore {'eased' if bd[1] > 0 else 'rose'}, "
-                + ("a sign that supply was no worse than feared." if bd[1] > 0 else "so **the lower deficit ratio alone did not reassure bond buyers**."), lead="Bonds.")
+                + ("suggesting supply was within market expectations." if bd[1] > 0 else "suggesting **supply outweighed the lower deficit ratio**."), lead="Bonds.")
     fx = live.get("inr")
     if fx:
         d = (fx[1] / fx[0] - 1) * 100
@@ -403,6 +433,6 @@ def market_reaction(doc, year, market, live=None):
     if live.get("next"):
         f = lambda v: "n/a" if v is None else f"{NC.signed(v)}%"
         heads = ["Index", f"Close, {day.day} {day:%b}", "Budget day", "Against Nifty 50", "Next session"] + ([f"Total to {live['week_date'].day} {live['week_date']:%b}"] if live.get("week") else [])
-        table(doc, heads, [[nice(n) if n != "Nifty 50" else n, f"{got[n][0]:,.0f}", f(got[n][1]), "" if n == "Nifty 50" else f"{NC.signed(got[n][1] - bench)} pp", f(LM.move(live, n, "next"))]
+        table(doc, heads, [[nice(n) if n != "Nifty 50" else n, f"{got[n][0]:,.0f}", f(got[n][1]), "" if n == "Nifty 50" else NC.bp(got[n][1] - bench), f(LM.move(live, n, "next"))]
                            + ([f(LM.since(live, n))] if live.get("week") else []) for n in ["Nifty 50"] + sect], widths=[130] + [374 / (len(heads) - 1)] * (len(heads) - 1),
               strong=(0,), title="Index moves on Budget day and after", src=src + (" Rupee: European Central Bank reference rate." if fx else ""))
