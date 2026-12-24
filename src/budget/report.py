@@ -374,6 +374,7 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
     doc.add_heading("Expenditure", 1)
     rm.spending_intro(doc, year, parsed)
     add_table(doc, parsed, year, SECTIONS["spending"], gdp_rows=bool(gdp), title="Expenditure at a glance")
+    rd.major_items(doc, year, detail, details)
     add_image(doc, charts.long_series(by_year, ["total_expenditure", "revenue_expenditure", "capital_expenditure", "interest_payments"], "Expenditure as % of GDP"))
     if secs.get("spending"):
         add_text(doc, secs["spending"])

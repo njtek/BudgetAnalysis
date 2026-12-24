@@ -1,0 +1,39 @@
+11
+Expenditure of Major Items
+( ` ) ( In ` crore)
+2023-2024 2024-2025 2024-2025 2025-2026
+Actuals Budget Revised Budget
+Estimates Estimates Estimates
+Pension 238328 243296 275103 276618
+Defence 444699 454773 456722 491732
+- Subsidy -
+Fertiliser 188292 164000 171299 167887
+Food 211814 205250 197420 203420
+Petroleum 12240 11925 14700 12100
+# Agriculture and Allied Activities # 145995 151851 140859 171437
+Commerce and Industry 49809 47559 56502 65553
+Development of North East 1628 5900 4006 5915
+Education 123365 125638 114054 128650
+# Energy # 52405 68769 63403 81174
+External Affairs 28915 22155 25277 20517
+Finance 23403 86339 63512 62924
+Health 81594 89287 88032 98311
+( ) Home Affairs (including Union 196872 219643 220371 233211
+Territories)
+Interest 1063872 1162940 1137940 1276338
+IT and Telecom # 82277 116342 117869 95298
+# Rural Development # 241193 265808 190675 266817
+Scientific Departments 24657 32736 29831 55679
+Social Welfare 42065 56501 46482 60052
+@ Tax Administration@ 191327 203530 207968 186632
+of which Transfer to
+GST Compensation Fund 145000 150000 153440 130641
+Transport 526765 544128 541384 548649
+Urban Development 68565 82577 63670 96777
+Others 403367 473555 450008 482653
+(+)/( - ) Net additional resources - 13990 39400 - 23000
+/ transferred to (+)/ met from ( - ) -
+* dedicated reserve funds*
+Grand Total 4443447 4820512 4716487 5065345
+# Programme outlays excluding transfer to / including met from dedicated reserve funds - see note below (*)
+@ this also includes payments of scrip - based schemes.

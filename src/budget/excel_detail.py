@@ -7,6 +7,7 @@ import re
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter as L
 
+from . import major
 from .excel import BOX, COLS, HDR, MID, NAVY, NUMFMT, PCT, _body, _fy, _header, _title, _widths
 
 C4 = ["actual", "be", "re", "be_next"]  # order of the four numbers in the stored tables
@@ -247,6 +248,66 @@ def expenditure(wb, details, unit, gdp):
     return years
 
 
+def major_items(wb, details, unit, gdp):
+    years = _pick(details, "major_items", lambda m: m and m.get("rows"))
+    if not years:
+        return
+    rows, labels = {}, {}
+    for y in years:
+        for x in details[y]["major_items"]["rows"]:
+            labels.setdefault(x["key"], x["label"])
+            rows.setdefault(x["key"], {})[y] = x
+    rank = {k: i for i, (k, _, _) in enumerate(major.ITEMS)}
+    order = sorted(rows, key=lambda k: rank.get(k, len(rank)))  # published order; lines new to the Budget go last
+    lines = [(labels[k], rows[k], "") for k in order]
+    lines.append(("Grand Total", {y: details[y]["major_items"]["total"] for y in years}, "total"))
+    ws = _blocks(wb, "Major Items", "Expenditure of major items", f"{unit}, with % of GDP. Source: Budget at a Glance, Expenditure of Major Items", years, lines, gdp)
+    r = ws.max_row + 2
+    text = ["Blank = not shown separately in that Budget. From Budget FY26, Union Territories are inside Home Affairs, and Transfer to States and Planning are inside Others.",
+            *(f"Budget {_fy(years[0])} note: {re.sub(r'^[0-9]. ', '', n)}" for n in details[years[0]]["major_items"].get("notes") or [])]
+    for t in text:
+        ws.cell(row=r, column=1, value=t).font = Font(name="Arial", size=11, italic=True)
+        r += 1
+    return years
+
+
+def major_gdp(wb, details, unit, gdp):
+    """Major items over time: % of GDP as formulas on the Rs crore block below, one column per FY."""
+    kinds, labels, data = major.history(details)
+    g = {}
+    for y in sorted(gdp or {}, reverse=True):
+        for fy, j in ((y, 3), (y - 1, 2), (y - 2, 0)):
+            if gdp[y] and gdp[y][j]:
+                g.setdefault(fy, gdp[y][j])
+    fys = [fy for fy in sorted(kinds, reverse=True) if g.get(fy)]
+    if not fys:
+        return
+    ws = wb.create_sheet("Major Items % of GDP")
+    _title(ws, "Major items of expenditure as % of GDP", f"Latest published figure for each year. {unit} in the lower block. Source: Budget at a Glance, Expenditure of Major Items")
+    n, w = len(data), 1 + len(fys)
+    _header(ws, 4, ["Item"] + [f"{_fy(y)} {kinds[y]}" for y in fys])
+    _section(ws, 5, "% of nominal GDP", w)
+    _section(ws, 7 + n, unit, w)
+    grow = 8 + 2 * n
+    for i, (k, vals) in enumerate(data.items()):
+        for r in (6 + i, 8 + n + i):
+            kw = {"band": r % 2 == 0, "bold": k == "total"}
+            _body(ws, r, 1, labels[k], **kw)
+            for c, y in enumerate(fys, 2):
+                low = f"{L(c)}{8 + n + i}"
+                if r == 6 + i:
+                    _body(ws, r, c, f'=IF({low}="","",{low}/{L(c)}${grow}*100)', "0.00", **kw)
+                else:
+                    _body(ws, r, c, vals.get(y), NUMFMT, **kw)
+    _body(ws, grow, 1, "Nominal GDP (reference)")
+    for c, y in enumerate(fys, 2):
+        _body(ws, grow, c, g[y], NUMFMT)
+    ws.cell(row=grow + 2, column=1, value="Home Affairs includes Union Territories, and Others includes transfers to States and Planning, in every year, so that years compare.").font = Font(name="Arial", size=11, italic=True)
+    ws.freeze_panes = "B5"
+    _widths(ws, first=52, n=w)
+    return fys
+
+
 def _key(name):
     return re.sub(r"\W+", " ", re.sub(r"\(.*?\)", "", name)).strip().lower()
 
@@ -395,6 +456,7 @@ def add_all(wb, details: dict, unit: str, gdp: dict | None = None) -> tuple[dict
     details = {y: d for y, d in (details or {}).items() if d}
     jobs = [("Revenue", lambda: revenue(wb, details, unit, gdp)), ("Receipts Trend", lambda: trend(wb, details, unit)),
             ("Cesses", lambda: cesses(wb, details, unit)), ("Expenditure", lambda: expenditure(wb, details, unit, gdp)),
+            ("Major Items", lambda: major_items(wb, details, unit, gdp)), ("Major Items % of GDP", lambda: major_gdp(wb, details, unit, gdp)),
             ("Ministries", lambda: ministries(wb, details, unit)), ("Schemes", lambda: schemes(wb, details, unit)),
             ("States", lambda: states(wb, details, unit))]
     out, failed = {}, []

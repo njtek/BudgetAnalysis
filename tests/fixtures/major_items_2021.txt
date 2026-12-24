@@ -1,0 +1,37 @@
+10
+| J n B E Expenditure of Major Items
+( ` B E ) (In ` crore)
+2019-2020 2020-2021 2020-2021 2021-2022
+i B E V ] v i V ]
+Actuals Budget Revised Budget
+Estimates Estimates Estimates
+{ x Pension 183955 210682 204393 189328
+F Defence 318665 323053 343822 347088
+b - Subsidy -
+- = B E - Fertiliser 81124 71309 133947 79530
+- J t - Food 108688 115570 422618 242836
+- { ] - Petroleum 38529 40915 38790 12995
+B E K + r B E B E { Agriculture and Allied Activities 112452 154775 145355 148301
+h V + =t M Commerce and Industry 27299 27227 23515 34623
+{ k B E B E Development of North East 2658 3049 1860 2658
+F Education 89437 99312 85089 93224
+> V Energy 43542 42725 33440 42824
+n External Affairs 17246 17347 15000 18155
+k Finance 18535 41829 50566 91916
+l Health 63425 67484 82445 74602
+M c Home Affairs 119850 114387 98106 113521
+V Interest 612070 708203 692900 809701
++ < ] + n S IT and Telecom 20597 59349 32178 53108
++ x Others 79523 84256 94371 87528
+V x + J B E Planning and Statistics 5479 6094 2164 2472
+O h B E Rural Development 142384 144817 216342 194633
+Y x B E M Scientific Departments 27367 30023 22352 30640
+V B E B E h Social Welfare 44649 53876 39629 48460
+B E | x Tax Administration 169331 152962 147728 131100
+V V A ] of which Transfer to
+F i { i x v B E + i h GST Compensation Fund 153910 135368 106317 100000
+V B E + i h Transfer to States 148907 200447 207001 293302
+{ cx Transport 153437 169637 218622 233083
+P V F j Union Territories 15128 52864 51282 53026
+c B E Urban Development 42054 50040 46791 54581
+B E V Grand Total 2686330 3042230 3450305 3483236

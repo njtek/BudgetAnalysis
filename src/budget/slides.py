@@ -10,6 +10,7 @@ from pptx.util import Pt
 from . import analysis as AN
 from . import highlights_page as hp
 from . import live_market as LM
+from . import major as MI
 from . import pptx_kit as K
 from . import quality
 from . import series as S
@@ -422,6 +423,58 @@ class Deck:
         fixed = (ip[0] + col("establishment", "be_next") + (x.get("be_next") or 0)) / tot[0] * 100
         K.strip(s, f"Interest, establishment costs and subsidies pre-commit about {fixed:.0f}% of the Budget. That is why the room for new policy is small and why scheme delivery matters more than headline allocations.")
 
+    def major_rows(self):
+        return MI.view(self.detail, self.gdp)
+
+    def major_points(self, rows):
+        m = self.detail["major_items"]
+        return [(i, h, t.replace("**", "")) for i, h, t in MI.points(rows, m["total"], self.gdp, self.P, self.ng, m.get("notes") or [])]
+
+    def major_items(self):
+        """The full Expenditure of Major Items table, in two halves."""
+        rows = self.major_rows()
+        if not rows:
+            return
+        m = self.detail["major_items"]["total"]
+        big = sorted((r for r in rows if r["key"] not in ("others", "reserve")), key=lambda r: -r["be_next"])[:3]
+        s = self.slide("Expenditure of major items", f"{big[0]['name']}, {lcf(big[1]['name'])} and {lcf(big[2]['name'])} take {sum(r['be_next'] for r in big) / m['be_next'] * 100:.0f}% of all spending",
+                       f"Source: Union Budget, Budget at a Glance, Expenditure of Major Items. Growth and change in points of GDP (pts) are {self.BE} over {self.RE}.", "spending")
+        num = lambda v: "n/a" if v is None else inr(v) if v >= 0 else f"({inr(-v)})"
+        line = lambda n, r, gr, sh, pp: [n, num(r["be_next"]), num(r["re"]), num(r["be"]), _p(gr), "n/a" if sh is None else f"{sh:.2f}%", "n/a" if pp is None else signed(pp)]
+        body = [line(r["name"], r, r["growth"], r["share"], r["pp"]) for r in rows]
+        sh = [m[c] / self.gdp[c] * 100 if self.gdp.get(c) else None for c in ("be_next", "re")]
+        body.append(line("Grand Total", m, _g(m["be_next"], m["re"]), sh[0], sh[0] - sh[1] if None not in sh else None))
+        for r in body:  # short names: every line of the table has to fit
+            r[0] = r[0].replace(" and industry", ", industry").replace("Scientific departments", "Scientific depts").replace("Net transfers to or from reserve funds", "Reserve funds, net")
+        half, cut = (K.CW - 0.2) / 2, -(-len(body) // 2)
+        wd = [half - 4.64, 0.86, 0.86, 0.86, 0.7, 0.7, 0.66]
+        for x, part, name in ((K.M, body[:cut], "Major items, first half"), (K.M + half + 0.2, body[cut:], "Major items, second half")):
+            K.table(s, x, K.TOP, wd, ["Rs crore", self.BE, self.RE, self.PBE, "Growth", "% GDP", "Pts"], part, name, size=10.5, strong=[i for i, r in enumerate(part) if r[0] == "Grand Total"], height=4.5)
+        pts = [p for p in self.major_points(rows) if p[0] in ("layers", "triangle-alert")]
+        if cut <= 12:
+            K.cards(s, K.M, K.TOP + 3.62, K.CW, 0.92, pts, 2)
+        named = [r for r in rows if r["key"] not in ("others", "reserve")]
+        n = sum((r["growth"] or 0) > 0 for r in named)
+        sub = [sum(r[c] for r in rows if r["key"] in MI.SUBSIDY) for c in ("be_next", "re")]
+        K.strip(s, f"{n} of {len(named)} named items rise in rupees." + (f" Food, fertiliser and petroleum subsidies together {_verb(sub[0] - sub[1], 'rise', 'fall')} {abs(sub[0] / sub[1] - 1) * 100:.1f}% to {_lc(sub[0])}" + (f", or {sub[0] / self.gdp['be_next'] * 100:.2f}% of GDP." if self.gdp.get("be_next") else ".") if sub[1] else ""))
+
+    def major_gdp(self):
+        rows = [r for r in self.major_rows() if r["share"] is not None and r["key"] != "reserve"]
+        up, down = MI.movers(rows, 6)
+        if len(rows) < 10 or not up or not down:
+            return
+        s = self.slide("Major items, % of GDP", MI.headline(rows), "Source: Union Budget, Budget at a Glance, Expenditure of Major Items; staff calculations on nominal GDP.")
+        top = sorted(rows, key=lambda r: -r["share"])[:8]
+        K.chart(s, "barh", [r["name"] for r in top], [(self.BE, [r["share"] for r in top], K.NAVY), (self.RE, [r["share_re"] for r in top], K.LIGHT)], K.M, K.TOP, 6.3, 3.0, "Share of GDP", "0.00", title="Eight largest items, % of GDP", size=10)
+        mv = up + down[::-1]
+        K.chart(s, "barh", [r["name"] for r in mv], [("Change", [round(r["pp"], 3) for r in mv], K.NAVY)], 7.0, K.TOP, K.W - K.M - 7.0, 3.0, "Change in share of GDP", '+0.00;-0.00;0.00',
+                points=[K.BLUE if r["pp"] > 0 else K.ORANGE for r in mv], title=f"Change in share of GDP, {self.BE} over {self.RE}, points", size=10)
+        pts = self.major_points(rows)
+        K.cards(s, K.M, K.TOP + 3.1, K.CW, 1.4, [p for p in pts if p[0] not in ("layers", "triangle-alert")], 3)
+        named = [r for r in rows if r["key"] != "others"]
+        gain = sum(r["pp"] >= 0.005 for r in named)
+        K.strip(s, f"Only {gain} of {len(named)} named items gain a share of the economy, although {sum((r['growth'] or 0) > 0 for r in named)} rise in rupees. Judge each allocation by its share of GDP, not by the rupee increase.")
+
     def capex(self):
         r = S.ratio(self.by_year, "capital_expenditure", "gdp")
         if self.y not in r or len(r) < 3 or self.val("capital_expenditure") is None:
@@ -701,7 +754,7 @@ class Deck:
             K.chart(s, "stack", cats, [(names[n][0], [round(v, 1) for v in vs[-k:]], names[n][1]) for n, vs in fin["pct"].items() if any(abs(v) > 0.05 for v in vs)], 7.95, K.TOP, K.W - K.M - 7.95, 2.9, "Financing mix", "0", labels=False, title="How the deficit is financed, % of deficit", size=10)
             nm, ss, tb = (fin["pct"][n] for n in list(names)[:3])
             move = LM.bonds(self.live)
-            out = [("chart-pie", "Funding mix", f"G-secs fund {nm[-1]:.0f}% of the deficit ({nm[-2]:.0f}% in {self.P}), " + join_and([f"{n_} {v_[-1]:.0f}%" for n_, v_ in (("small savings", ss), ("T-bills", tb)) if abs(v_[-1]) > 0.5]) + "." + (" T-bills return as a source, which adds to short-term supply." if tb[-1] > tb[-2] + 2 else ""))]
+            out = [("chart-pie", "Funding mix", f"G-secs fund {nm[-1]:.0f}% of the deficit ({nm[-2]:.0f}% in {self.P})" + "".join(f", {n_} {v_[-1]:.0f}%" for n_, v_ in (("small savings", ss), ("T-bills", tb)) if abs(v_[-1]) > 0.5) + "." + (" T-bills return as a source, which adds to short-term supply." if tb[-1] > tb[-2] + 2 else ""))]
             if move:
                 out.append(("activity", "What bonds did", f"The 10-year benchmark price {_verb(move[1], 'rose', 'fell')} {abs(move[1]):.2f}% on {move[0]:%-d %b}, its first session after the Budget. " + ("That fits the concern over supply." if move[1] < 0 and len(neg) > len(pos) else "")))
             y = K.TOP + 3.04
@@ -935,7 +988,7 @@ class Deck:
             K.write(p, t)
 
 
-ORDER = ("cover", "summary", "arithmetic", "deficit", "receipts", "tax_growth", "spending", "capex", "ministries", "schemes", "priorities", "outlays", "delivery", "states",
+ORDER = ("cover", "summary", "arithmetic", "deficit", "receipts", "tax_growth", "spending", "major_items", "major_gdp", "capex", "ministries", "schemes", "priorities", "outlays", "delivery", "states",
          "borrowing", "bond_market", "tax_changes", "market_impact", "reaction", "sector_view", "watch", "history", "closing")
 
 

@@ -168,3 +168,18 @@ def moves(labels: list, pcts: list, title: str, note="", highlight=()) -> Chart 
         return None
     return Chart("barh", labels, [("Change, %", [round(p, 2) for p in pcts], PAL[0])], title, "+0.0;-0.0;0.0", note=note,
                  pcolors=["8C96A3" if l in highlight else PAL[0] if p >= 0 else PAL[1] for l, p in zip(labels, pcts)])
+
+
+def shares(rows: list, cur: str, prev: str, title: str, n=6) -> Chart | None:
+    """Two bars per item: % of GDP this year and last. rows = [(label, share, last year's share)], largest first."""
+    rows = [r for r in rows if r[1] is not None][:n]
+    if not rows:
+        return None
+    return Chart("barh", [r[0] for r in rows], [(cur, [r[1] for r in rows], PAL[0]), (prev, [r[2] for r in rows], "B4C7E7")], title, "0.00", axis_title="% of GDP")
+
+
+def share_moves(rows: list, title: str) -> Chart | None:
+    """Change in % of GDP per item: rises in blue, falls in orange."""
+    if not rows:
+        return None
+    return Chart("barh", [k for k, _ in rows], [("Points of GDP", [round(v, 3) for _, v in rows], PAL[0])], title, "+0.00;-0.00;0.00", height=1.5, pcolors=[PAL[0] if v >= 0 else PAL[1] for _, v in rows])

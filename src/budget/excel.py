@@ -181,6 +181,8 @@ ABOUT = {
     "Receipts Trend": ("Revenue", "Receipts, borrowing and deficits, one column per year", "Receipt Budget"),
     "Cesses": ("Revenue", "Each cess and surcharge", "Receipt Budget"),
     "Expenditure": ("Expenditure", "Spending by type, capital part and subsidies", "Expenditure Profile"),
+    "Major Items": ("Expenditure", "Interest, defence, subsidies, transport and other major items, with % of GDP", "Budget at a Glance"),
+    "Major Items % of GDP": ("Expenditure", "The same items over time as a share of GDP", "Budget at a Glance"),
     "Ministries": ("Expenditure", "All ministries and departments", "Expenditure Profile"),
     "Schemes": ("Expenditure", "Every scheme, with filters by year and type", "Expenditure Profile"),
     "CGA vs Budget": ("CGA actuals", "Running year's figures against the Budget, adjusted for seasonality", "CGA monthly accounts, Budget"),

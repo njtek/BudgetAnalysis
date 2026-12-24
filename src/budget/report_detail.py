@@ -8,13 +8,13 @@ from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 
 _LEAD = re.compile(r"^[\d.]+\s*")
-from . import analyst, charts, design
+from . import analyst, charts, design, major
 from . import norm as NC
 from .analyst import inr
 from .norm import gdp_cols, gdp_years
 from .metrics import fy
 from .report import _shade, add_image
-from .report_market import bullet as _bullet
+from .report_market import bullet as _bullet, headline
 
 
 def _hdr(t, heads, size=10):
@@ -167,6 +167,40 @@ def spending_mix(doc, year, detail, gdp=None):
     if cap:
         note(doc, "Capital part of total expenditure: " + ", ".join(f"{h} {_n(cap[c])}" for h, c in zip(_cols(year), cols)))
     note(doc, "Source: Expenditure Profile, Statement 1.")
+
+
+def major_items(doc, year, detail, details=None):
+    """Expenditure of Major Items: full table with % of GDP, what moves, and the eight-year record."""
+    m = detail.get("major_items") or {}
+    if not m.get("rows"):
+        return
+    from .analysis import ngdp
+    g4, C, P = NC.gdp_cols(year), fy(year), fy(year - 1)
+    gdp = dict(zip(major.COLS, g4)) if g4 else {}
+    rows_ = major.view(detail, gdp)
+    doc.add_heading("Expenditure of major items", 2)
+    headline(doc, major.headline(rows_))
+    for _, lead, text in major.points(rows_, m["total"], gdp, P, ngdp(year)[0], m.get("notes") or []):
+        _bullet(doc, text, lead=lead + ".")
+    line = lambda label, r: [label] + [_n(r[c]) for c in major.COLS] + [_g(r["be_next"], r["re"])] + (NC.cells([r[c] for c in major.COLS], g4) if g4 else [])
+    body = [line(r["label"].replace("(incl. Union Territories)", "(incl. UTs)"), r) for r in rows_] + [line("Grand Total", m["total"])]
+    table(doc, ["Rs crore"] + _cols(year) + [f"BE-{C} over RE-{P}"] + _gh(year, g4), body, title="Expenditure of major items", strong=[len(body) - 1])
+    note(doc, "Source: Union Budget, Budget at a Glance, Expenditure of Major Items. pp = percentage points of GDP; UTs = Union Territories.")
+    if g4:
+        up, down = major.movers(rows_, 4)
+        add_image(doc, charts.share_moves([(r["name"], r["pp"]) for r in up + down[::-1]], f"Change in share of GDP, BE-{C} over RE-{P}, percentage points"))
+        top = sorted((r for r in rows_ if r["key"] != "reserve"), key=lambda r: -(r["share"] or 0))
+        add_image(doc, charts.shares([(r["name"], r["share"], r["share_re"]) for r in top], f"BE-{C}", f"RE-{P}", "Largest items as % of GDP"))
+    kinds, labels, data = major.history({**(details or {}), year: detail})
+    ys = sorted(y for y in kinds if y <= year)[-8:]
+    g = NC.gdp_years(ys)
+    if len(ys) < 4 or not g:
+        return
+    short = {"home": "Home Affairs (incl. UTs)", "others": "Others (incl. States)", "agriculture": "Agriculture", "north_east": "North East", "science": "Scientific Depts"}
+    body = [[short.get(k, labels[k])] + ["" if v.get(y) is None or not q else f"{v[y] / q * 100:.2f}" for y, q in zip(ys, g)] for k, v in data.items()]
+    table(doc, ["% of GDP"] + [fy(y) + ("" if kinds[y] == "Actual" else " " + kinds[y]) for y in ys], body, widths=[118] + [48.25] * len(ys),
+          title="Major items as % of GDP over time", strong=[len(body) - 1])
+    note(doc, "Source: Union Budget, Budget at a Glance. No suffix = actual. Home Affairs includes Union Territories, and Others includes transfers to States, in every year, so that years compare.")
 
 
 def ministries(doc, year, detail, n=15, gdp=None):

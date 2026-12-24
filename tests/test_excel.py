@@ -54,8 +54,8 @@ def _row(ws, label):
 
 
 def test_revenue_and_expenditure_sheets(full):
-    assert full.sheetnames[:10] == ["Cover", "Comparison", "BE vs Prev BE-RE", "Revenue", "Receipts Trend", "Cesses",
-                                    "Expenditure", "Ministries", "Schemes", "States"]
+    assert full.sheetnames[:11] == ["Cover", "Comparison", "BE vs Prev BE-RE", "Revenue", "Receipts Trend", "Cesses",
+                                    "Expenditure", "Major Items", "Ministries", "Schemes", "States"]
     rev, exp = full["Revenue"], full["Expenditure"]
     assert rev["B4"].value == "Budget FY27"
     assert rev.cell(_row(rev, "Corporation tax"), 2).value == 1231000.0

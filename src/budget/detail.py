@@ -3,7 +3,7 @@ subsidies) for a year from raw PDFs, cached as data/parsed/<year>_detail.json.""
 import json
 from pathlib import Path
 
-from . import expprofile, receipts, receipts_extra, expprofile_extra
+from . import expprofile, major, receipts, receipts_extra, expprofile_extra
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -46,7 +46,9 @@ def _add_base(out: dict, raw: Path) -> bool:
     """Parse the main tables of any document whose tables are not stored yet (PDFs can arrive days apart)."""
     added = False
     for name, marker, fn in (("receipt.pdf", "abstract", lambda p: {"trends": receipts.trends(p), "abstract": receipts.abstract(p)}),
-                             ("expenditure_profile.pdf", "ministries", expprofile.statements)):
+                             ("expenditure_profile.pdf", "ministries", expprofile.statements),
+                             ("bag.pdf", "major_items", lambda p: {"major_items": major.read(p)}),
+                             ("bag.xlsx", "major_items", lambda p: {"major_items": major.read(p)})):
         p = raw / name
         if p.exists() and marker not in out:
             try:
@@ -64,6 +66,9 @@ def load(year: int, data: Path) -> dict:
         cache = base / "parsed" / f"{year}_detail.json"
         if cache.exists():
             out = json.loads(cache.read_text())
+            ours = ROOT / "data" / "parsed" / cache.name
+            if ours != cache and ours.exists():  # tables shipped with the app that the saved copy predates
+                out = {**json.loads(ours.read_text()), **{k: v for k, v in out.items() if v}}
             base_added = _add_base(out, raw)
             if _add_extras(out, raw) or base_added:  # newer docs on disk fill in missing tables
                 tmp = data / "parsed" / f"{year}_detail.json"
