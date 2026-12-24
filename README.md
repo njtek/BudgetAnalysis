@@ -20,3 +20,6 @@ See [DEPLOY.md](DEPLOY.md) (Streamlit Cloud, Secrets, Google login, allowlist). 
 
 ## Extra documents
 Receipt Budget (`allrec.pdf`), its Annexure 14 (`annex14.pdf`) and the Expenditure Profile can be fetched or uploaded in Settings. They add cess/surcharge, GST compensation cess, State-wise devolution, debt maturity, arrears and tax-expenditure sections. Parsers: `receipts_extra.py`; report: `report_extra.py`. Each budget revises the prior two years, so newer documents override stored figures.
+
+## Excel workbook
+The Cover sheet links to every sheet; each sheet links back and jumps to a Budget year. Besides Budget at a Glance it has Revenue, Receipts Trend, Cesses, Expenditure, Ministries, Schemes and States, built from `data/parsed/<year>_detail.json` (`excel_detail.py`). A sheet or year with no stored data is left out.

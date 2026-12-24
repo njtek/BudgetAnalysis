@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from budget.fetch import fetch_year, fy_label, urls
+from budget.fetch import fetch_year, fy_label, candidates
 from budget.parse import parse_lines, to_num
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,11 +25,12 @@ def test_parse_lines():
     assert "primary_deficit" not in out
 
 
-def test_urls_and_cache(tmp_path):
+def test_urls_and_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr("budget.docyear.mismatch", lambda *a: None)  # stub PDF has no text
     assert fy_label(2023) == "2023-24"
     cfg = json.loads((ROOT / "configs/sources.json").read_text())
-    assert "/budget2023-24/" in urls(2023, 2025, cfg)["bag"]
-    assert "/budget20" not in urls(2025, 2025, cfg)["bag"]
+    assert "/budget2023-24/" in candidates(2023, 2025, cfg)["bag"][0]
+    assert "/budget20" not in candidates(2025, 2025, cfg)["bag"][0]
 
     class R:
         content = b"%PDF"
@@ -50,7 +51,8 @@ def test_fy_label_2025():
     assert fy_label(2025) == "2025-26"  # budget of 1 Feb 2025 -> FY2025-26
 
 
-def test_xlsx_preferred_and_pdf_fallback(tmp_path):
+def test_xlsx_preferred_and_pdf_fallback(tmp_path, monkeypatch):
+    monkeypatch.setattr("budget.docyear.mismatch", lambda *a: None)
     import pandas as pd
     from budget.parse import parse_year
     cfg = json.loads((ROOT / "configs/sources.json").read_text())

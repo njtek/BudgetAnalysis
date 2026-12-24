@@ -3,31 +3,46 @@ import io
 import json
 from pathlib import Path
 
-from . import agent, persist, bonds, commentary, llm, detail, excel, fetch, highlights, markets, parse, quality, report, sectors
+from . import agent, persist, bonds, commentary, llm, detail, docyear, excel, fetch, highlights, markets, parse, quality, report, sectors
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def save_uploads(year: int, data: Path, uploads: dict | None) -> None:
+    """Write uploaded documents to data/raw/<year>, refusing one from another Budget year."""
+    raw = data / "raw" / str(year)
+    raw.mkdir(parents=True, exist_ok=True)
+    for key, (name, blob) in (uploads or {}).items():
+        new = raw / f"new_{key}{Path(name).suffix.lower()}"
+        new.write_bytes(blob)
+        why = docyear.mismatch(new, key, year)
+        if why:
+            new.unlink()
+            raise RuntimeError(f"Uploaded {name} does not fit Budget {year}: {why}. Pick the matching year or file.")
+        for old in raw.glob(f"{key}.*"):
+            old.unlink()
+        new.rename(raw / f"{key}{new.suffix}")
+
+
 def ensure_year(year: int, current_year: int, data: Path, uploads: dict | None = None, store=None) -> dict:
-    """Parsed BAG for a year: cached JSON, else upload/fetch then parse."""
-    for base in (data, ROOT / "data"):  # temp cache first, then data bundled in the repo
+    """Parsed BAG for a year: the uploaded file if any, else cached JSON, else fetch then parse."""
+    save_uploads(year, data, uploads)
+    fresh = "bag" in (uploads or {})
+    for base in () if fresh else (data, ROOT / "data"):  # temp cache first, then data bundled in the repo
         pj = base / "parsed" / f"{year}.json"
         if pj.exists():
             return json.loads(pj.read_text())
-    if store and not uploads:  # saved earlier on the data branch
+    if store and not fresh:  # saved earlier on the data branch
         persist.pull(store, year, data / "parsed")
         pj = data / "parsed" / f"{year}.json"
         if pj.exists():
             return json.loads(pj.read_text())
     raw = data / "raw" / str(year)
-    raw.mkdir(parents=True, exist_ok=True)
-    for key, (name, blob) in (uploads or {}).items():
-        (raw / f"{key}{Path(name).suffix}").write_bytes(blob)
     if not any((raw / f"bag.{e}").exists() for e in ("pdf", "xlsx")):
         fetch.fetch_year(year, current_year, raw_dir=data / "raw", only=["bag", "speech"])
     if not any((raw / f"bag.{e}").exists() for e in ("pdf", "xlsx")):
         raise RuntimeError(
-            f"Budget at a Glance for FY{year} could not be downloaded (indiabudget.gov.in may block this server). "
+            f"Budget at a Glance for FY{year} is not available yet (not released, or indiabudget.gov.in blocks this server). "
             f"Upload the Budget at a Glance PDF for {year} in Settings and run again.")
     out = parse.parse_year(year, data / "raw", data / "parsed")
     if store:
@@ -35,17 +50,11 @@ def ensure_year(year: int, current_year: int, data: Path, uploads: dict | None =
     return json.loads(out.read_text())
 
 
-DETAIL_DOCS = ("receipt", "annex14", "expenditure_profile")
-
-
-def ensure_detail_docs(year: int, current_year: int, data: Path, uploads: dict | None = None) -> list[str]:
-    """Save uploaded Receipt Budget / Annex 14 / Expenditure Profile PDFs; try the site for any still missing.
+def ensure_detail_docs(year: int, current_year: int, data: Path) -> list[str]:
+    """Try the site for any Receipt Budget / Annex 14 / Expenditure Profile PDF still missing.
     Returns notes about documents that are unavailable (the report then skips those sections)."""
     raw = data / "raw" / str(year)
     raw.mkdir(parents=True, exist_ok=True)
-    for key, (name, blob) in (uploads or {}).items():
-        if key in DETAIL_DOCS:
-            (raw / f"{key}.pdf").write_bytes(blob)
     have = detail.load(year, data)
     need = [k for k, marker in (("receipt", "taxlines"), ("annex14", "redemptions"), ("expenditure_profile", "ministries"))
             if marker not in have and not (raw / f"{k}.pdf").exists()]
@@ -78,21 +87,25 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
         use_tools: bool = True, search_keys: dict | None = None) -> dict:
     data = data or ROOT / "data"
     by_year, skipped = {}, []
+    latest = fetch.budget_year()
     if store:  # data saved by the yearly auto-fetch job (parsed JSON incl. detail, speech text)
         for y in {year, *compare_years}:
-            persist.pull(store, y, data / "parsed")
+            if store.readonly and y != latest and (ROOT / "data" / "parsed" / f"{y}.json").exists():
+                continue  # older years ship with the app
+            persist.pull(store, y, data / "parsed", refresh=y == latest)
         for y in {year, *compare_years}:  # earlier speeches feed the "what changed" charts
             persist.pull_speech(store, y, data)
     for y in sorted({year, *compare_years}):
         try:
-            by_year[y] = ensure_year(y, year, data, uploads if y == year else None, store)
+            by_year[y] = ensure_year(y, latest, data, uploads if y == year else None, store)
         except Exception as e:
             if y == year:
                 raise  # selected year is required; others are comparison only
             skipped.append(f"FY{y} comparison skipped: {e}")
     cleaned = {y: quality.clean(p) for y, p in by_year.items()}
-    by_year = {y: c for y, (c, _) in cleaned.items()}
     notes = skipped + [n for _, ns in cleaned.values() for n in ns]
+    notes += quality.continuity(by_year[year], by_year.get(year - 1))
+    by_year = {y: c for y, (c, _) in cleaned.items()}
     # Latest-data rule: for each FY the newest budget's GDP footnote wins; bundled config fills gaps.
     newest = {}
     for y in sorted(by_year):
@@ -129,7 +142,7 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
             com["warnings"].append(msg)
             notes.append(msg)
     hl = highlights.extract(speech) if speech else None
-    notes += ensure_detail_docs(year, year, data, uploads)
+    notes += ensure_detail_docs(year, latest, data)
     det = detail.load(year, data)
     extras = highlights.reader_extras(speech) if speech else None
     if extras is not None:
@@ -141,7 +154,7 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
     if store:  # save detail/bonds/expenditure JSON made this run
         for y in by_year:
             persist.push(store, y, data / "parsed")
-    wb = excel.build_workbook(by_year)
+    wb = excel.build_workbook(by_year, details={**dets, year: det})
     xb = io.BytesIO(); wb.save(xb)
     return {"docx": report.to_bytes(doc), "xlsx": xb.getvalue(), "commentary": com, "parsed": parsed, "quality_notes": notes,
             "diagnostics": {"missing": parsed.get("missing", []), "number_checks": com["warnings"], "quality": notes,
