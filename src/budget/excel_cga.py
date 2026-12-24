@@ -129,7 +129,7 @@ def _season(wb, where, past, n):
     """Share of the year done, and the amount still to come, in each past year."""
     ws, k = wb.create_sheet(SEASON), len(past)
     last = MONTHS[n - 1]
-    _title(ws, f"How much of a year is usually done by the end of {last}", "From CGA monthly accounts. FY21 (pandemic) is left out.")
+    _title(ws, f"Usual share of the year completed by the end of {last}", "From CGA monthly accounts. FY21 (pandemic) is left out.")
     heads = ["Item"]
     for c0, text, name in ((2, f"Share of the full year done by {last}", "share"), (5 + k, f"Rs crore still to come after {last}", "amount")):
         _band(ws, c0, c0 + 2 + k, text)
@@ -201,7 +201,7 @@ def add(wb, data: dict | None, parsed: dict, details: dict) -> dict:
                  ("gnest", f"Growth in BE {_fy(fy + 1)} over estimate")]
     at = {k: i for i, (k, _) in enumerate(cols, 2)}
     c = {k: L(i) for k, i in at.items()}
-    _title(ws, f"Is the {_fy(fy)} {'revised estimate' if revised else 'Budget'} on course?",
+    _title(ws, f"{_fy(fy)} {'revised estimate' if revised else 'Budget'} against CGA accounts",
            f"Rs crore. CGA accounts for April to {MONTHS[n - 1]} {fy + (n > 9)} against the Budget, adjusted for seasonality.")
     _header(ws, 5, ["Item"] + [h for _, h in cols])
     split = [col for col, i in ((c["tgt"], 1 if revised else 0), (c.get("be"), 0))

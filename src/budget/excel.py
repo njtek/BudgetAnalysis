@@ -183,7 +183,7 @@ ABOUT = {
     "Expenditure": ("Expenditure", "Spending by type, capital part and subsidies", "Expenditure Profile"),
     "Ministries": ("Expenditure", "All ministries and departments", "Expenditure Profile"),
     "Schemes": ("Expenditure", "Every scheme, with filters by year and type", "Expenditure Profile"),
-    "CGA vs Budget": ("CGA actuals", "Is the running year on course for the Budget's figures, allowing for seasonality", "CGA monthly accounts, Budget"),
+    "CGA vs Budget": ("CGA actuals", "Running year's figures against the Budget, adjusted for seasonality", "CGA monthly accounts, Budget"),
     "CGA Seasonality": ("CGA actuals", "Share of a year usually done by the same month", "CGA monthly accounts"),
     "CGA Monthly": ("CGA actuals", "Receipts, spending and deficits month by month", "CGA monthly accounts"),
     "States": ("Expenditure", "Tax devolution by State, grants and loans", "Receipt Budget, Expenditure Profile"),
