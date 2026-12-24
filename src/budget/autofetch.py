@@ -152,7 +152,7 @@ def exit_code(reps: list[dict], day: date) -> int:
     if any("bag" in r["got"] for r in reps):
         return 0
     waiting = all("bag" in r.get("wrong_year", {}) for r in reps)
-    return 0 if waiting and (day.month, day.day) <= (2, 3) else 1
+    return 0 if waiting and day <= date(max(r["year"] for r in reps), 2, 3) else 1
 
 
 if __name__ == "__main__":

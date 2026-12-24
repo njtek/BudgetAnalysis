@@ -116,6 +116,7 @@ def test_before_release_old_pdfs_are_rejected(feb):
     assert r["got"] == {} and "2026" in r["wrong_year"]["bag"]
     assert not (d / "parsed/2027.json").exists() and not list((d / "raw/2027").glob("*.pdf"))
     assert autofetch.exit_code([r], date(2027, 2, 1)) == 0  # just waiting
+    assert autofetch.exit_code([r], date(2026, 12, 24)) == 0  # rehearsal before release
     assert autofetch.exit_code([r], date(2027, 2, 5)) == 1  # something is wrong: tell the owner
 
 
