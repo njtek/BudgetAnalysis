@@ -142,7 +142,7 @@ def arrears(doc, year, detail):
     if not (un or ar or inc):
         return
     A, P = fy(year - 2), fy(year - 1)
-    doc.add_heading("Tax Quality: Arrears, Tax Expenditure and Small Savings", 1)
+    doc.add_heading("Tax Arrears, Tax Expenditure and Small Savings", 1)
     gross = ((detail.get("annex2") or {}).get("rows") or {}).get("gross_tax_revenue")
     if un:
         t = f"Taxes raised but not realised stand at {_lc(un['total'])}, of which {un['disputed'] / un['total'] * 100:.0f}% is under dispute."

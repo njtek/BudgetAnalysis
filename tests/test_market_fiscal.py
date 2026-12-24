@@ -86,7 +86,7 @@ def test_report_has_new_sections_in_order():
                        sectors.signals(SPEECH), details, SPEECH, markets.scan(SPEECH))
     d = Document(io.BytesIO(report.to_bytes(doc)))
     heads = [p.text for p in d.paragraphs if p.style.name == "Heading 1"]
-    order = ["Fiscal Math", "Financing Pattern", "Market Borrowing", "Revenue: Quality of Growth Assumptions", "Financial Markets: Announcements and Likely Impact",
+    order = ["Fiscal Math", "Financing Pattern", "Market Borrowing", "Revenue: Analysis", "Financial Markets: Announcements and Impact",
              "Expenditure"]
     idx = [heads.index(h) for h in order]
     assert idx == sorted(idx) and heads[0] == "Highlights"
@@ -151,3 +151,45 @@ def test_tables_show_latest_year_first():
     design.latest_first(t)
     assert [c.text for c in t.rows[0].cells] == ["Rs crore", "BE-FY27", "RE-FY26", "BE-FY26", "Actual-FY25", "Growth"]
     assert [c.text for c in t.rows[1].cells] == list("x4321g")
+
+
+def test_headings_are_neutral():
+    """Section names and exhibit titles name the subject; the verdict belongs in the text below them."""
+    import re
+    from pathlib import Path
+    src = "\n".join(p.read_text() for p in (Path(__file__).resolve().parents[1] / "src" / "budget").glob("report*.py"))
+    names = re.findall(r'add_heading\(f?"([^"]+)"', src) + re.findall(r'\btitle=f?"([^"]+)"', src)
+    assert len(names) > 40
+    assert not [n for n in names if re.search(r"\?|\bquality\b|\blikely\b|^(?:how|what|did|do|does|is|are|will)\b", n, re.I)]
+
+
+def test_sector_table_gives_a_reason_for_each_side():
+    from docx import Document
+    from budget.report_market import sector_table
+    cfg = json.loads((ROOT / "configs/sectors.json").read_text())["sectors"]
+    for name, c in cfg.items():
+        assert bool(c["watch"]) == bool(c["watch_why"]), name
+        assert not c["watch"] or c["watch_why"].startswith(("Smaller gain: ", "Less affected: ", "Risk: ")), name
+    d = Document()
+    sector_table(d, sectors.signals(SPEECH))
+    assert [p.text for p in d.paragraphs if p.style.name == "Heading 2"] == ["Sector Impact Analysis"]
+    rows = d.tables[0].rows[1:]
+    assert rows
+    for r in rows:
+        pos, neg = r.cells[-2], r.cells[-1]
+        assert all(c.text == "None identified" or len(c.paragraphs) == 2 and c.paragraphs[1].text for c in (pos, neg))
+
+
+def test_reason_follows_the_announcement():
+    assert sectors.reason("I propose to raise the STT on Futures to 0.05 percent.", "Negative") == "Costlier trades can cut volumes and fee income"
+    assert sectors.reason("I propose to fully exempt customs duties on 25 critical minerals.", "Positive") == "Lower import duty cuts input costs"
+    assert sectors.reason("A Committee will review the sector.", "Neutral") == "The direct effect is not clear yet"
+
+
+def test_first_page_states_the_unit():
+    from docx import Document
+    from budget import report
+    parsed = json.loads((ROOT / "data/parsed/2026.json").read_text())
+    text = [p.text for p in Document(io.BytesIO(report.to_bytes(report.build(2026, parsed, {"sections": {}}, {2026: parsed})))).paragraphs]
+    unit = next(i for i, t in enumerate(text) if "Rs Cr (Rs crore)" in t)
+    assert unit < text.index("Highlights")  # on the cover, before the first section

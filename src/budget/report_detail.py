@@ -122,7 +122,7 @@ def tax_mix(doc, year, detail):
             ("union_excise", "Union excise duties"), ("customs", "Customs")]
     if not all(k in ab for k, _ in keys[:3]):
         return
-    doc.add_heading("Where the tax rupee comes from", 2)
+    doc.add_heading("Sources of tax revenue", 2)
     add_image(doc, charts.stacked(_cols(year), {l: ab[k] for k, l in keys if k in ab}, "Gross tax revenue by source", gdp=gdp_cols(year)))
     rows_ = []
     g4 = NC.gdp_cols(year)
@@ -347,7 +347,7 @@ def reader_sections(doc, extras, sectors_):
             doc.add_heading("Personal taxes, duties and compliance", 2)
         _bullets(doc, "Personal income tax and compliance", extras.get("personal_tax"))
         if extras.get("cheaper") or extras.get("costlier"):
-            doc.add_heading("What gets cheaper and what costs more (customs, excise, GST)", 2)
+            doc.add_heading("Customs, excise and GST changes", 2)
         _bullets(doc, "Relief and exemptions", extras.get("cheaper"))
         _bullets(doc, "Duty or rate increases", extras.get("costlier"))
 
@@ -360,7 +360,7 @@ def market_reaction(doc, year, market, live=None):
     got = (live or {}).get("day") or {}
     if not typed and not got:
         return
-    doc.add_heading("How Markets Reacted", 1)
+    doc.add_heading("Market Reaction", 1)
     if typed:
         table(doc, ["Budget-day change (as entered)", "Move"], [[k.split(": ")[-1], v] for k, v in typed.items()], title="Budget-day moves entered for this report")
     names = [n for n in LM.SHOW if n in got]
@@ -405,4 +405,4 @@ def market_reaction(doc, year, market, live=None):
         heads = ["Index", f"Close, {day.day} {day:%b}", "Budget day", "Against Nifty 50", "Next session"] + ([f"Total to {live['week_date'].day} {live['week_date']:%b}"] if live.get("week") else [])
         table(doc, heads, [[nice(n) if n != "Nifty 50" else n, f"{got[n][0]:,.0f}", f(got[n][1]), "" if n == "Nifty 50" else f"{NC.signed(got[n][1] - bench)} pp", f(LM.move(live, n, "next"))]
                            + ([f(LM.since(live, n))] if live.get("week") else []) for n in ["Nifty 50"] + sect], widths=[130] + [374 / (len(heads) - 1)] * (len(heads) - 1),
-              strong=(0,), title="Budget-day moves and what followed", src=src + (" Rupee: European Central Bank reference rate." if fx else ""))
+              strong=(0,), title="Index moves on Budget day and after", src=src + (" Rupee: European Central Bank reference rate." if fx else ""))

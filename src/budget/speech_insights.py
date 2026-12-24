@@ -200,7 +200,7 @@ def section(doc, year, speeches: dict, detail=None, parsed=None):
     asks, kept = funded(text, detail), follow_through((speeches or {}).get(year - 1) or "", detail)
     hit = [a for a in asks if a["be"] is not None]
     tot, prov = sum(a["crore"] for a in hit), sum(a["be"] for a in hit)
-    doc.add_heading("Reading the Budget Speech", 1)
+    doc.add_heading("Budget Speech: Analysis", 1)
     cx, fd, g = it.get("capital_expenditure", {}), it.get("fiscal_deficit", {}), it.get("gdp", {})
     if hit:
         headline(doc, f"The ambition is multi-year; {C} funds {prov / tot * 100:.0f}% of the outlays that can be traced" if prov / tot < 0.5
@@ -242,7 +242,7 @@ def section(doc, year, speeches: dict, detail=None, parsed=None):
                               note=src + " No dark bar = no separate scheme line found. Outlays may run over several years."))
         tbl(doc, ["Announcement", "Outlay, Rs crore", "Over", f"BE-{C}, Rs crore", "Purpose", "Assessment"],
             [[a["name"], inr(a["crore"]), f"{a['years']} years" if a["years"] else "Open", "None listed" if a["be"] is None else inr(a["be"]), a["text"], a["read"]] for a in asks],
-            widths=[96, 50, 40, 50, 160, 108], left_cols=(0, 4, 5), title="New commitments: what was promised and what is funded", src=src + " Fiscal totals and tax limits are left out.")
+            widths=[96, 50, 40, 50, 160, 108], left_cols=(0, 4, 5), title="New commitments: announced outlay and provision", src=src + " Fiscal totals and tax limits are left out.")
     fresh, total = first_time(detail)
     if len(fresh) >= 3:
         tbl(doc, ["Scheme", f"BE-{C}, Rs crore", "Share of first-time money"], [[short(x["name"], 80), inr(x["be_next"]), f"{x['be_next'] / total * 100:.0f}%"] for x in fresh],
@@ -251,4 +251,4 @@ def section(doc, year, speeches: dict, detail=None, parsed=None):
     if kept:
         tbl(doc, [f"Announced in the {P} Speech", "Outlay, Rs crore", f"BE-{P}", f"RE-{P}", f"BE-{C}", "Assessment"],
             [[k["name"], inr(k["crore"]), inr(k["be"]), inr(k["re"]), inr(k["be_next"]), k["read"]] for k in kept], widths=[140, 66, 56, 56, 56, 130], left_cols=(0, 5),
-            title="Did last year's announcements get going?", src=src + " Only schemes with their own line are shown. Rs crore.")
+            title="Status of last year's announcements", src=src + " Only schemes with their own line are shown. Rs crore.")

@@ -52,7 +52,7 @@ def _heads(speeches):
 def test_section_works_for_any_budget_year():
     """A future year needs no code change: with last year's speech, without it, and before the speech is out."""
     heads, text = _heads({2029: NEW, 2030: NEW})
-    assert "Reading the Budget Speech" in heads and "Track record." in text
+    assert "Budget Speech: Analysis" in heads and "Track record." in text
     heads, text = _heads({2030: NEW})
-    assert "Reading the Budget Speech" in heads and "Track record." not in text
-    assert "Reading the Budget Speech" not in _heads({2029: OLD})[0]
+    assert "Budget Speech: Analysis" in heads and "Track record." not in text
+    assert "Budget Speech: Analysis" not in _heads({2029: OLD})[0]
