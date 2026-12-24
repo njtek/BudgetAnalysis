@@ -264,7 +264,7 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         vals = [ratio(num, den, c) for c in ("actual", "be", "re", "be_next")]
         if any(v is not None for v in vals):
             chg = None if vals[2] is None or vals[3] is None else (vals[3] - vals[2]) * 100
-            rows_.append([lab] + [_p(v) for v in vals] + ["n/a" if chg is None else NC.pp(chg)])
+            rows_.append([lab] + [_p(v) for v in vals] + ["n/a" if chg is None else NC.bp(chg)])
     tbl(doc, ["Ratio", f"Actual-{fy(year-2)}", f"BE-{P}", f"RE-{P}", f"BE-{C}", f"BE-{C} vs RE-{P}"], rows_, widths=[150, 58, 58, 58, 58, 78],
         title="Deficit ratios", src="Source: Union Budget documents; staff calculations.")
     _img(doc, charts.long_series(by_year, [], "Fiscal structure ratios (%)", RATIOS[:2] + RATIOS[3:]))
@@ -274,9 +274,9 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         rows_ = []
         for pct in (1, 2, 3):
             gap = tx["be_next"] * pct / 100
-            rows_.append([f"Net tax revenue {pct}% short", _n(gap), f"{(fd['be_next'] + gap) / g['be_next'] * 100:.2f}%", NC.pp(gap / g['be_next'] * 100)])
+            rows_.append([f"Net tax revenue {pct}% short", _n(gap), f"{(fd['be_next'] + gap) / g['be_next'] * 100:.2f}%", NC.bp(gap / g['be_next'] * 100)])
         gap = g["be_next"] * 0.01
-        rows_.append(["Nominal GDP 1% lower", "0", f"{fd['be_next'] / (g['be_next'] - gap) * 100:.2f}%", NC.pp((fd['be_next'] / (g['be_next'] - gap) - fd['be_next'] / g['be_next']) * 100)])
+        rows_.append(["Nominal GDP 1% lower", "0", f"{fd['be_next'] / (g['be_next'] - gap) * 100:.2f}%", NC.bp((fd['be_next'] / (g['be_next'] - gap) - fd['be_next'] / g['be_next']) * 100)])
         tbl(doc, ["Scenario, no offsetting cut", "Extra borrowing (Rs crore)", f"{C} deficit (% of GDP)", "Change"], rows_, widths=[190, 110, 100, 70],
             title="Sensitivity of the deficit to revenue and GDP", src="Source: Union Budget documents; staff calculations. Spending is assumed unchanged.")
     if secs.get("fiscal_math"):

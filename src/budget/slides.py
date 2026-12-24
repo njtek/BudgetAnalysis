@@ -7,7 +7,7 @@ import re
 
 from pptx.util import Pt
 
-from .norm import bps
+from .norm import bp, bps
 from . import analysis as AN
 from . import highlights_page as hp
 from . import live_market as LM
@@ -969,7 +969,7 @@ class Deck:
         s = self.slide("Risks and triggers", f"{['Three', 'Four', 'Five', 'Six'][len(cards) - 3]} factors will determine delivery of the {self.C} estimates", SRC + " Scenarios assume no offsetting change in spending.", notes="what_to_watch")
         rows = []
         if tx and gd and fd:
-            row = lambda n, f, g=gd: [n, inr(round(f - fd, -2)), f"{f / g * 100:.2f}%", f"{f / g * 100 - fd / gd * 100:+.2f}"]
+            row = lambda n, f, g=gd: [n, inr(round(f - fd, -2)), f"{f / g * 100:.2f}%", bp(f / g * 100 - fd / gd * 100)]
             rows = [row("Net tax revenue 1% short", fd + tx * 0.01), row("Net tax revenue 3% short", fd + tx * 0.03)]
             if gap_:
                 rows.append(row("Ambitious heads grow at their recent median", fd + gap_))
@@ -980,7 +980,7 @@ class Deck:
         if rows:
             y = K.TOP + 2.67
             K.heading(s, K.M, y, 8, f"Sensitivity of the {self.C} deficit")
-            K.table(s, K.M, y + 0.28, [6.333, 2.2, 2.0, 1.8], ["Scenario", "Extra borrowing, Rs crore", "Deficit, % of GDP", "Change, points"], rows, "Scenarios", size=11, height=1.58)
+            K.table(s, K.M, y + 0.28, [6.333, 2.2, 2.0, 1.8], ["Scenario", "Extra borrowing, Rs crore", "Deficit, % of GDP", "Change, bps"], rows, "Scenarios", size=11, height=1.58)
         K.strip(s, ("A tax shortfall alone would put the target at risk and require" if gap_ and gd and gap_ / gd > 0.005 else "No single factor puts the target at risk. Two or three together would require") + " a choice between slower capital spending and more borrowing, and past practice points to spending cuts first.")
 
     def history(self):
@@ -1032,6 +1032,12 @@ def build(year, parsed, by_year=None, detail=None, details=None, speech=None, hi
         getattr(d, name)()
     d.prs.core_properties.title = f"Union Budget {d.C}: macro and fiscal analysis"
     d.prs.core_properties.author = ""
+    for slide in d.prs.slides:  # a missing figure shows as - in tables
+        for shape in slide.shapes:
+            if shape.has_table:
+                for r in (r for c in shape.table.iter_cells() for p in c.text_frame.paragraphs for r in p.runs):
+                    if r.text == "n/a":
+                        r.text = "-"
     return d.prs
 
 

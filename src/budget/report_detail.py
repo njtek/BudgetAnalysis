@@ -77,7 +77,7 @@ def _cols(year):
 
 
 def _gh(year, g4):
-    return [f"BE-{fy(year)}, % of GDP", "Change vs RE, pp"] if g4 else []
+    return [f"BE-{fy(year)}, % of GDP", "Change vs RE, bps"] if g4 else []
 
 
 def note(doc, text):
@@ -181,7 +181,7 @@ def financing(doc, year, detail, details=None):
         line = lambda label, r: [label] + [_n(r[c]) for c in deficit.COLS] + (NC.cells([r[c] for c in deficit.COLS], g4) if g4 else [])
         body = [line(r["label"], r) for r in rows_.values()] + [line("Fiscal deficit", total)]
         table(doc, ["Rs crore"] + _cols(year) + _gh(year, g4), body, title="Sources of financing the fiscal deficit", strong=[len(body) - 1])
-        note(doc, "Source: Union Budget, Budget at a Glance, Sources of Financing Fiscal Deficit." + (" pp = percentage points of GDP." if g4 else ""))
+        note(doc, "Source: Union Budget, Budget at a Glance, Sources of Financing Fiscal Deficit." + (" bps = basis points of GDP." if g4 else ""))
         if g4 and g4[3] and g4[2]:
             short = {"market": "Market borrowing", "tbill": "T-bills", "small_savings": "Small savings", "spf": "Provident funds", "other": "Other receipts", "external": "External debt", "cash": "Cash draw-down"}
             add_image(doc, charts.shares([(short[k], r["be_next"] / g4[3] * 100, r["re"] / g4[2] * 100) for k, r in rows_.items()], f"BE-{C}", f"RE-{P}", "Deficit financing, % of GDP", n=7))
@@ -215,7 +215,7 @@ def major_items(doc, year, detail, details=None):
     line = lambda label, r: [label] + [_n(r[c]) for c in major.COLS] + [_g(r["be_next"], r["re"])] + (NC.cells([r[c] for c in major.COLS], g4) if g4 else [])
     body = [line(r["label"].replace("(incl. Union Territories)", "(incl. UTs)"), r) for r in rows_] + [line("Grand Total", m["total"])]
     table(doc, ["Rs crore"] + _cols(year) + [f"BE-{C} over RE-{P}"] + _gh(year, g4), body, title="Expenditure of major items", strong=[len(body) - 1])
-    note(doc, "Source: Union Budget, Budget at a Glance, Expenditure of Major Items. pp = percentage points of GDP; UTs = Union Territories.")
+    note(doc, "Source: Union Budget, Budget at a Glance, Expenditure of Major Items. bps = basis points of GDP; UTs = Union Territories.")
     if g4:
         up, down = major.movers(rows_, 4)
         add_image(doc, charts.share_moves([(r["name"], r["pp"]) for r in up + down[::-1]], f"Change in share of GDP, BE-{C} over RE-{P}, percentage points"))
@@ -433,6 +433,6 @@ def market_reaction(doc, year, market, live=None):
     if live.get("next"):
         f = lambda v: "n/a" if v is None else f"{NC.signed(v)}%"
         heads = ["Index", f"Close, {day.day} {day:%b}", "Budget day", "Against Nifty 50", "Next session"] + ([f"Total to {live['week_date'].day} {live['week_date']:%b}"] if live.get("week") else [])
-        table(doc, heads, [[nice(n) if n != "Nifty 50" else n, f"{got[n][0]:,.0f}", f(got[n][1]), "" if n == "Nifty 50" else NC.pp(got[n][1] - bench), f(LM.move(live, n, "next"))]
+        table(doc, heads, [[nice(n) if n != "Nifty 50" else n, f"{got[n][0]:,.0f}", f(got[n][1]), "" if n == "Nifty 50" else NC.bp(got[n][1] - bench), f(LM.move(live, n, "next"))]
                            + ([f(LM.since(live, n))] if live.get("week") else []) for n in ["Nifty 50"] + sect], widths=[130] + [374 / (len(heads) - 1)] * (len(heads) - 1),
               strong=(0,), title="Index moves on Budget day and after", src=src + (" Rupee: European Central Bank reference rate." if fx else ""))

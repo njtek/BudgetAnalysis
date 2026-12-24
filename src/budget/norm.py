@@ -6,7 +6,7 @@ Column order everywhere: actual (FY-2), BE (FY-1), RE (FY-1), BE (FY).
 import re
 import textwrap
 
-from .analyst import bps, inr, pp, signed  # noqa: F401  (re-exported)
+from .analyst import bp, bps, inr, pp, signed  # noqa: F401  (re-exported)
 from .detail import gdp_table
 
 
@@ -42,12 +42,12 @@ def pct(v, g):
 
 
 def cells(vals4, g4, dp=2):
-    """['BE share of GDP', 'pp change vs RE'] as strings; blanks when data is missing."""
+    """['BE share of GDP', 'bps change vs RE'] as strings; blanks when data is missing."""
     if not g4:
         return ["", ""]
     cur, prv = pct(vals4[3], g4[3]), pct(vals4[2], g4[2])
     return ["" if cur is None else f"{cur:.{dp}f}%",
-            "" if cur is None or prv is None else pp(cur - prv, dp)]
+            "" if cur is None or prv is None else bp(cur - prv)]
 
 
 def gdp_row(vals4, g4, dp=2):

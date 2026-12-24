@@ -210,7 +210,7 @@ def revisions(doc, year, detail):
         out.append(["Total", _n(T_["actual"]), _n(T_["re"]), _n(T_["be_next"]), _g(T_["be_next"], T_["re"])])
         if g4:
             out.append(["   as % of GDP", f"{T_['actual'] / g4[0] * 100:.2f}%" if g4[0] else "", f"{T_['re'] / g4[2] * 100:.2f}%", f"{T_['be_next'] / g4[3] * 100:.2f}%",
-                        NC.pp((T_['be_next'] / g4[3] - T_['re'] / g4[2]) * 100)])
+                        NC.bp((T_['be_next'] / g4[3] - T_['re'] / g4[2]) * 100)])
         sa = tr.get("special_assistance_loan")
         if sa and sa["re"]:
             para(doc, f"Special capital-investment loans to States rise to {_lc(sa['be_next'])} from {_lc(sa['re'])}, which supports State capex but adds to the Centre's lending and to States' debt.")

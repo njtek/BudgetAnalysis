@@ -145,3 +145,8 @@ def bps(v, sign=True):
 def pp(v, dp=2):
     """Signed change in percentage points with basis points: +0.05 pp (+5bps)."""
     return f"{signed(v, dp)} pp {bps(v)}"
+
+
+def bp(v):
+    """A change in percentage points written for a table cell, in basis points only: 0.05 -> +5bps."""
+    return f"{signed(v * 100, 0)}bps"

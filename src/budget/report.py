@@ -107,14 +107,14 @@ def add_table(doc, parsed, year, keys, gdp_rows=False, title=None):
             cur_ = (raw["be_next"] / g["be_next"] * 100) if raw.get("be_next") and g.get("be_next") else None
             prv_ = (raw["re"] / g["re"] * 100) if raw.get("re") and g.get("re") else None
             pb_ = (raw["be"] / g["be"] * 100) if raw.get("be") and g.get("be") else None
-            gv[5] = "" if cur_ is None or pb_ is None else NC.pp(cur_ - pb_)
-            gv[6] = "" if cur_ is None or prv_ is None else NC.pp(cur_ - prv_)
+            gv[5] = "" if cur_ is None or pb_ is None else NC.bp(cur_ - pb_)
+            gv[6] = "" if cur_ is None or prv_ is None else NC.bp(cur_ - prv_)
             for i, v in enumerate(gv):
                 gc[i].text = ""
                 run = gc[i].paragraphs[0].add_run(v); run.font.size = Pt(10); run.italic = True; run.font.color.rgb = RGBColor(0x6B, 0x6B, 0x6B)
                 gc[i].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
     _fixed(t, [120, 56, 56, 56, 56, 80, 80])
-    design.source(doc, "Source: Union Budget, Budget at a Glance. Actual column is for reference." + (" Italic rows give each item as % of nominal GDP, with the change in percentage points (pp) in the last two columns; Rs crore growth columns are for reference." if g else ""))
+    design.source(doc, "Source: Union Budget, Budget at a Glance. Actual column is for reference." + (" Italic rows give each item as % of nominal GDP, with the change in basis points (bps) in the last two columns; Rs crore growth columns are for reference." if g else ""))
 
 
 def add_text(doc, text):
@@ -317,6 +317,17 @@ def GDP_RATIOS(by_year):
     return GDP_PAIRS if any("gdp" in p["items"] for p in by_year.values()) else []
 
 
+def _dash_blanks(doc):
+    """A missing figure shows as - in tables."""
+    for t in doc.tables:
+        for row in t.rows:
+            for cell in row.cells:
+                for p in cell.paragraphs:
+                    for r in p.runs:
+                        if r.text == "n/a":
+                            r.text = "-"
+
+
 def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None,
           market: dict | None = None, warnings: list | None = None, highlights: dict | None = None,
           detail: dict | None = None, bonds: dict | None = None, extras: dict | None = None,
@@ -420,6 +431,7 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
     design.contents(doc)
     design.document_settings(doc, f"Union Budget FY{(year + 1) % 100:02d}: macro and fiscal analysis")
     design.normalize(doc)
+    _dash_blanks(doc)
     return doc
 
 
