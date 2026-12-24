@@ -318,7 +318,7 @@ def financing(doc, year, parsed, detail, rev, extras, secs, bonds=None, market=N
             return f"{v * 100:.1f}%" if f == "p" else _lcn(v)
         tbl(doc, ["Rs lakh crore"] + labs, [[a.replace(" (Rs crore)", "")] + [fmt(v, f, a) for v in b] for a, b, f in rws],
             widths=[125] + [38] * len(yrs), bold_rows=(0, 4), title="Market borrowing programme",
-            src=SRC_RB + " GDP as in the Budget at a Glance. Net = gross less repayments; switching is bond swaps that add nothing to net supply.")
+            src=SRC_RB + " GDP as in the Budget at a Glance. Net = gross less repayments. Switches are excluded.")
         r = {a: b for a, b, _ in rws}
         gr, rp, nt = r["Gross market borrowings (Rs crore)"], r.get("Less: repayments"), r.get("Net market borrowings (Rs crore)")
         if rp and nt:
@@ -360,7 +360,7 @@ def financing(doc, year, parsed, detail, rev, extras, secs, bonds=None, market=N
     if wk:
         up = lambda base: f"{abs(wk['cur'] / base - 1) * 100:.0f}% {'more' if wk['cur'] >= base else 'less'}"
         kind = "actually issued" if str(wk["prev_kind"]).lower().startswith("actual") else f"in RE-{P}"
-        txt = f"Spread evenly and leaving out bond switches, new G-sec supply is about Rs {inr(wk['cur'])} crore a week."
+        txt = f"Spread evenly, gross G-sec supply is about Rs {inr(wk['cur'])} crore a week."
         cmp_ = ([f"{up(wk['prev_be'])} than the Rs {inr(wk['prev_be'])} crore a week budgeted for {P}"] if wk["prev_be"] else []) + \
                ([f"{up(wk['prev'])} than the Rs {inr(wk['prev'])} crore {kind}"] if wk["prev"] else [])
         if cmp_:
@@ -372,7 +372,7 @@ def financing(doc, year, parsed, detail, rev, extras, secs, bonds=None, market=N
         lines = [(f"BE-{C}", wk["cur"]), (f"{'Actual' if 'actually' in kind else 'RE'}-{P}", wk["prev"]), (f"BE-{P}", wk["prev_be"])]
         tbl(doc, ["New G-sec supply", "Full year, Rs crore", "Average a week, Rs crore", f"BE-{C} against it"],
             [[n, inr(v * 52), inr(v), "" if n == f"BE-{C}" else f"{(wk['cur'] / v - 1) * 100:+.1f}%"] for n, v in lines if v], widths=[150, 110, 130, 110], bold_rows=(0,),
-            title="Weekly G-sec supply against last year", src=SRC_RB + " Fresh borrowing, without switches, divided by 52; auctions are bunched, so actual weeks differ.")
+            title="Weekly G-sec supply against last year", src=SRC_RB + " Gross borrowing, excluding switches, divided by 52; auctions are bunched, so actual weeks differ.")
     bullet(doc, "State development loans, RBI open market operations, liquidity and index-linked foreign demand sit outside the Budget but decide how much of this supply the market absorbs at current yields.")
     bullet(doc, "A shortfall in tax revenue or disinvestment would show up as extra borrowing or T-bills during the year.")
     if secs.get("borrowing"):

@@ -28,8 +28,7 @@ TRANSFERS = [("important", "Important transfers"), ("finance_commission", "Finan
 TREND = [("Receipts", [("gross_tax_revenue", "Gross tax revenue"), ("states_share", "Less: States' share"),
                        ("tax_revenue_net", "Net tax revenue"), ("non_tax_revenue", "Non-tax revenue"),
                        ("revenue_receipts", "Revenue receipts"), ("capital_receipts", "Capital receipts")]),
-         ("Borrowing", [("gross_market_borrowings", "Gross market borrowings"), ("fresh_borrowings", "  of which fresh"),
-                        ("switching", "  of which switching"), ("repayments", "Less: repayments"),
+         ("Borrowing", [("gross_market_borrowings", "Gross market borrowings"), ("repayments", "Less: repayments"),
                         ("net_market_borrowings", "Net market borrowings"), ("short_term_borrowings", "Short-term borrowings (T-bills)"),
                         ("small_savings_net", "Small savings (net)")]),
          ("Deficits", [("revenue_deficit", "Revenue deficit"), ("fiscal_deficit", "Fiscal deficit"), ("primary_deficit", "Primary deficit")])]

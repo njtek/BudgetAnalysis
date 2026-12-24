@@ -57,14 +57,12 @@ def borrowing_rows(detail):
     gr, nt, rp, fd = r["gross_market_borrowings"], r.get("net_market_borrowings", [0] * n), r.get("repayments", [0] * n), r.get("fiscal_deficit", [0] * n)
     yoy = lambda xs: [None] + [_g(xs[i], xs[i - 1]) for i in range(1, n)]
     div = lambda a, b: [x / y if x is not None and y else None for x, y in zip(a, b)]
-    rows = [("Gross market borrowings (Rs crore)", gr, "n"), ("  of which fresh", r.get("fresh_borrowings"), "n"),
-            ("  of which switching", r.get("switching"), "n"), ("Less: repayments", rp, "n"),
+    rows = [("Gross market borrowings (Rs crore)", gr, "n"), ("Less: repayments", rp, "n"),
             ("Net market borrowings (Rs crore)", nt, "n"), ("T-bills / short-term, net", r.get("short_term_borrowings"), "n"),
             ("Small savings, net", r.get("small_savings_net"), "n"), ("Fiscal deficit", fd, "n"),
             ("Gross, growth y/y", yoy(gr), "p"), ("Net, growth y/y", yoy(nt), "p"),
             ("Gross as % of GDP", div(gr, gdp), "p"), ("Net as % of GDP", div(nt, gdp), "p"),
-            ("Net G-sec as % of fiscal deficit", div(nt, fd), "p"), ("Repayments as % of gross (rollover load)", div(rp, gr), "p"),
-            ("Switching as % of gross", div(r.get("switching") or [0] * n, gr), "p")]
+            ("Net G-sec as % of fiscal deficit", div(nt, fd), "p"), ("Repayments as % of gross (rollover load)", div(rp, gr), "p")]
     return yrs, kinds, [(a, b, c) for a, b, c in rows if b]
 
 

@@ -123,11 +123,9 @@ class Deck:
             return None
         py, _, pr = AN.trend_rows(self.details.get(self.y - 1) or {})
         out = {"years": yrs, "kinds": kinds or [""] * len(yrs), "rows": r}
-        for n, k in (("gross", "gross_market_borrowings"), ("fresh", "fresh_borrowings"), ("switch", "switching"), ("net", "net_market_borrowings"), ("repay", "repayments")):
+        for n, k in (("gross", "gross_market_borrowings"), ("net", "net_market_borrowings"), ("repay", "repayments")):
             x = r.get(k) or [None] * len(yrs)
             out[n] = [x[-1], x[-2], pr[k][-1] if pr.get(k) and py and py[-1] == self.y - 1 else None, x[-3]]
-        if not out["fresh"][0]:
-            out["fresh"] = out["gross"]
         return out
 
     def shortfall(self):
@@ -734,23 +732,23 @@ class Deck:
         b = self.borrow()
         if not b or not b["gross"][0] or not b["gross"][1]:
             return
-        g, n, f, sw = b["gross"], b["net"], b["fresh"], b["switch"]
+        g, n = b["gross"], b["net"]
         gg = g[0] / g[1] - 1
         s = self.slide("Borrowing", f"Gross borrowing {_verb(gg)} {abs(gg) * 100:.0f}% to {_lc(g[0])}" + (f", and net borrowing {_verb(n[0] / n[1] - 1)} {abs(n[0] / n[1] - 1) * 100:.0f}%" if n[0] and n[1] else ""),
-                       "Source: Union Budget documents; Receipt Budget, Annexes 1 and 14. Weekly supply is fresh issuance spread over 52 weeks; switches swap old bonds for new ones and add no net supply.", notes="borrowing")
+                       "Source: Union Budget documents; Receipt Budget, Annexes 1 and 14. Gross borrowing and repayments exclude switches. Weekly supply is gross borrowing spread over 52 weeks.", notes="borrowing")
         k = 7
         cats = [fy(y) + KIND.get(kd, "") for y, kd in zip(b["years"], b["kinds"])][-k:]
         lakh = lambda key: [v / 1e5 for v in b["rows"][key][-k:]]
         K.chart(s, "bar", cats, [("Gross", lakh("gross_market_borrowings"), K.NAVY)] + ([("Net", lakh("net_market_borrowings"), K.LIGHT)] if n[0] else []), K.M, K.TOP, 6.0, 2.95, "Market borrowing", title="Market borrowing, Rs lakh crore", size=10)
         num = lambda xs, f_=lambda v: f"{v / 1e5:,.2f}": ["n/a" if v is None else f_(v) for v in xs]
-        rows = [["Gross borrowing", *num(g)]] + ([["\u2003Fresh issuance", *num(f)], ["\u2003Switches", *num(sw)]] if sw[0] else []) + ([["Repayments", *num(b["repay"])]] if b["repay"][0] else []) + ([["Net borrowing", *num(n)]] if n[0] else [])
-        rows.append(["Fresh supply a week, Rs crore", *num([None if v is None else v / 52 for v in f], lambda v: inr(round(v, -2)))])
+        rows = [["Gross borrowing", *num(g)]] + ([["Repayments", *num(b["repay"])]] if b["repay"][0] else []) + ([["Net borrowing", *num(n)]] if n[0] else [])
+        rows.append(["Supply a week, Rs crore", *num([None if v is None else v / 52 for v in g], lambda v: inr(round(v, -2)))])
         red = (self.detail.get("redemptions") or {}).get("rows") or []
         K.heading(s, 6.7, K.TOP, 6.1, "Borrowing programme")
         t = K.table(s, 6.7, K.TOP + 0.28, [2.333, 0.92, 0.92, 0.92, 1.04], ["Rs lakh crore", self.BE, self.RE, self.PBE, self.ACT], rows, "Borrowing table", strong=(0, len(rows) - 1), height=2.7)
-        base, lab = (f[2], self.PBE) if f[2] else (f[1], self.RE)
-        d = f[0] / base - 1
-        out = [("calendar", "Weekly supply", f"About Rs {inr(round(f[0] / 52, -2))} crore a week, {abs(d) * 100:.0f}% {'above' if d >= 0 else 'below'} the pace in {lab}" + (f" and {abs(f[0] / f[1] - 1) * 100:.0f}% {'above' if f[0] >= f[1] else 'below'} what was actually raised in {self.P}." if f[2] and f[1] else "."))]
+        base, lab = (g[2], self.PBE) if g[2] else (g[1], self.RE)
+        d = g[0] / base - 1
+        out = [("calendar", "Weekly supply", f"About Rs {inr(round(g[0] / 52, -2))} crore a week, {abs(d) * 100:.0f}% {'above' if d >= 0 else 'below'} the pace in {lab}" + (f" and {abs(g[0] / g[1] - 1) * 100:.0f}% {'above' if g[0] >= g[1] else 'below'} the figure in {self.RE}." if g[2] and g[1] else "."))]
         if b["repay"][0] and b["repay"][1]:
             a, z = b["repay"][0] / g[0] * 100, b["repay"][1] / g[1] * 100
             out.append(("refresh-cw", "Rollover load", f"Repayments are {a:.0f}% of gross borrowing, {'up from' if a > z + 0.5 else 'down from' if a < z - 0.5 else 'the same as'} {z:.0f}%. That money returns to holders, so part of gross supply funds itself."))
@@ -951,8 +949,8 @@ class Deck:
         gd, fd, tx = self.gdp.get("be_next"), self.val("fiscal_deficit"), self.val("tax_revenue_net")
         if names:
             cards.append(("receipt", "Tax collections", f"The targets for {join_and(names[:3])} need collections to beat their recent record. Early signal: advance tax in June and September."))
-        if b and b["fresh"][0]:
-            cards.append(("calendar", "Borrowing calendar", f"About Rs {inr(round(b['fresh'][0] / 52, -2))} crore of fresh bonds a week. Early signal: the April to September calendar and its share of long bonds."))
+        if b and b["gross"][0]:
+            cards.append(("calendar", "Borrowing calendar", f"About Rs {inr(round(b['gross'][0] / 52, -2))} crore of new bonds a week. Early signal: the April to September calendar and its share of long bonds."))
         cx, cb = self.val("capital_expenditure", "re"), self.val("capital_expenditure", "be")
         if cx and cb:
             cards.append(("hard-hat", "Pace of capital spending", f"{self.P} reached {cx / cb * 100:.0f}% of budget on revised estimates. Early signal: monthly accounts and road and rail awards by September."))

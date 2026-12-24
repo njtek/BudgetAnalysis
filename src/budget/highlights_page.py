@@ -222,7 +222,7 @@ def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, li
         wk = weekly_supply(detail, prev_detail)
         seg = [(f"Gross market borrowing for BE-{C} at Rs {A.lakh(gb)} lakh cr, {'up' if gb > gbp else 'down'} from Rs {A.lakh(gbp)} lakh cr in RE-{P}.", "")]
         if wk and wk["prev_be"]:
-            seg.append((f" Without bond switches, new supply is about Rs {A.inr(wk['cur'])} cr a week, against Rs {A.inr(wk['prev_be'])} cr budgeted last year and Rs {A.inr(wk['prev'])} cr in the latest estimate.", ""))
+            seg.append((f" Gross supply is about Rs {A.inr(wk['cur'])} cr a week, against Rs {A.inr(wk['prev_be'])} cr budgeted last year and Rs {A.inr(wk['prev'])} cr in the latest estimate.", ""))
         out.append(seg)
     # 6 capex
     cx = v.get("capital_expenditure", {})

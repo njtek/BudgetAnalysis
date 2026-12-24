@@ -124,17 +124,17 @@ def maturity(doc, year, detail):
     doc.add_heading("Debt Maturity Profile", 1)
     headline(doc, f"Scheduled redemptions of {_lc(total)} fall due in {C}, with {h1 / total * 100:.0f}% in the first half")
     txt = (f"Dated securities of {_lc(t.get('market_loans', total - spl))} mature in {C}"
-           + (f", plus a provision of {_lc(t['switching_buyback'])} for switching and buy-backs" if t.get("switching_buyback") else "")
            + (f" and {_lc(spl)} of special bonds issued to the Food Corporation of India" if spl else "") + ".")
-    if gb and gb[-1]:
-        txt += f" Gross market borrowing is budgeted at {_lc(gb[-1])}, so **repayments absorb {(t.get('total_market') or total) / gb[-1] * 100:.0f}% of it** and net borrowing is the balance."
+    rep = ((detail.get("trends") or {}).get("rows") or {}).get("repayments")
+    if gb and gb[-1] and rep and rep[-1]:  # repayments here are net of switches, like gross borrowing
+        txt += f" Gross market borrowing is budgeted at {_lc(gb[-1])}, so **repayments absorb {rep[-1] / gb[-1] * 100:.0f}% of it** and net borrowing is the balance."
     txt += f" The heaviest month is {biggest[0]}, at {_lc(biggest[1])}; the market has to absorb the matching supply and reinvestment flows around those dates."
     para(doc, txt)
     _img(doc, charts.grouped([m for m, _ in mon], {"Redemptions": [v for _, v in mon]}, f"Scheduled redemptions by month, {C} (Rs lakh crore)", fmt="0.00"))
     out = [[r["security"], r["date"], _n(r["amount"])] for r in sorted(rows, key=lambda r: __import__("datetime").datetime.strptime(r["date"], "%d-%b-%Y"))]
     out.append(["Total scheduled repayments", "", _n(total)])
     tbl(doc, ["Security", "Maturity", "Rs crore"], out, widths=[260, 100, 100], bold_rows=(len(out) - 1,), title="Securities due for discharge",
-        src="Source: Union Budget documents; Receipt Budget, Annexure 14. Excludes the switching and buy-back provision.")
+        src="Source: Union Budget documents; Receipt Budget, Annexure 14. Excludes switches and buy-backs.")
 
 
 def arrears(doc, year, detail):

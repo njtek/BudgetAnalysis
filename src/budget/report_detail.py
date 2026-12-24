@@ -100,8 +100,7 @@ def borrowing(doc, year, detail):
                                    "Small savings (net)": rows_.get("small_savings_net", []),
                                    "Short-term (T-bills)": [max(x, 0) for x in rows_.get("short_term_borrowings", [])]},
                                   "Financing mix (positive items)", gdp=gdp_years(yrs)))
-    keys = [("gross_market_borrowings", "Gross market borrowings"), ("fresh_borrowings", "  of which fresh"),
-            ("switching", "  of which switching"), ("repayments", "Less repayments"),
+    keys = [("gross_market_borrowings", "Gross market borrowings"), ("repayments", "Less repayments"),
             ("net_market_borrowings", "Net market borrowings"), ("short_term_borrowings", "Short-term borrowings (T-bills)"),
             ("small_savings_net", "Small savings (net)"), ("fiscal_deficit", "Fiscal deficit")]
     heads = ["Rs crore"] + [fy(y) + (" " + k if k and k != "Actual" else "") for y, k in zip(yrs, kinds or [""] * len(yrs))]
