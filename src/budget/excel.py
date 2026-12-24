@@ -169,6 +169,7 @@ def add_gdp_share(wb, parsed: dict):
 
 
 LINK = Font(name="Arial", size=12, underline="single", color="0563C1")
+WARN = Font(name="Arial", size=12, bold=True, color="C00000")
 # sheet: (group, what it shows, source)
 ABOUT = {
     "Comparison": ("Summary", "Budget at a Glance items side by side for every year", "Budget at a Glance"),
@@ -269,7 +270,7 @@ def build_workbook(parsed: dict, col: str = "be_next", unit: str = "Rs crore (as
     add_vs_prev(wb, parsed, unit)
     add_gdp_share(wb, parsed)
     gdp = {y: [(p["items"].get("gdp") or {}).get(k) for k, _ in COLS] for y, p in parsed.items()}
-    covers = excel_detail.add_all(wb, details or {}, unit, gdp)
+    covers, failed = excel_detail.add_all(wb, details or {}, unit, gdp)
     for y in sorted(parsed, reverse=True):
         add_year_sheet(wb, y, parsed[y], unit)
     add_navigation(wb, parsed, unit, covers)
@@ -278,7 +279,10 @@ def build_workbook(parsed: dict, col: str = "be_next", unit: str = "Rs crore (as
                 "Use the Revenue and Expenditure sheets for that year.")
         for s in (ws, wb[_fy(y)]):
             c = s.cell(row=s.max_row + 2, column=1, value=text)
-            c.font = Font(name="Arial", size=12, bold=True, color="C00000")
+            c.font = WARN
+    for text in failed:
+        c = ws.cell(row=ws.max_row + 2, column=1, value=text)
+        c.font = WARN
     return wb
 
 

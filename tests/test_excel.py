@@ -92,3 +92,38 @@ def test_warns_when_glance_and_profile_disagree():
     assert mismatches(p, d) == [2025]
     d[2025]["summary"]["total_through_budget"]["actual"] = 200.0
     assert mismatches(p, d) == []
+
+
+def _next_year(detail):
+    """FY27 data relabelled as the following Budget."""
+    parsed = json.loads((DATA / "2026.json").read_text())
+    old = json.loads((DATA / "2026_detail.json").read_text())
+    return build_workbook({2026: parsed, 2027: parsed}, details={2026: old, 2027: detail(old)})
+
+
+def test_next_budget_rolls_forward():
+    wb = _next_year(lambda d: d)
+    for name in ("Revenue", "Expenditure", "Ministries"):
+        assert wb[name]["B4"].value == "Budget FY28" and wb[name]["E5"].value == "BE FY28"
+    assert "FY28" in wb.sheetnames
+
+
+def test_next_budget_with_documents_missing_or_changed():
+    wb = _next_year(lambda d: {})  # only Budget at a Glance is out
+    assert wb["Revenue"]["B4"].value == "Budget FY27" and "FY28" in wb.sheetnames
+    wb = _next_year(lambda d: {**d, "taxlines": [{"unexpected": 1}, {"actual": 1}]})
+    assert "Cesses" not in wb.sheetnames and "Revenue" in wb.sheetnames
+    assert any(str(c.value).startswith("Cesses sheet left out") for c in wb["Cover"]["A"])
+
+
+def test_detail_adds_document_that_arrives_later(tmp_path, monkeypatch):
+    from budget import detail
+    (tmp_path / "parsed").mkdir()
+    (tmp_path / "parsed" / "2050_detail.json").write_text(json.dumps({"ministries": [], "taxlines": [], "transfers": {}}))
+    raw = tmp_path / "raw" / "2050"
+    raw.mkdir(parents=True)
+    (raw / "receipt.pdf").write_bytes(b"x")
+    monkeypatch.setattr(detail.receipts, "trends", lambda p: {})
+    monkeypatch.setattr(detail.receipts, "abstract", lambda p: {"gst": [1, 2, 3, 4]})
+    assert detail.load(2050, tmp_path)["abstract"] == {"gst": [1, 2, 3, 4]}
+    assert "abstract" in json.loads((tmp_path / "parsed" / "2050_detail.json").read_text())

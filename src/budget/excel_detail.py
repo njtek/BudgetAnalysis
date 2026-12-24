@@ -388,10 +388,22 @@ def states(wb, details, unit):
     return years
 
 
-def add_all(wb, details: dict, unit: str, gdp: dict | None = None) -> dict:
-    """Add every sheet that has data. Returns {sheet name: years covered}."""
+def add_all(wb, details: dict, unit: str, gdp: dict | None = None) -> tuple[dict, list]:
+    """Add every sheet that has data. Returns ({sheet name: years covered}, notes on sheets that failed)."""
     details = {y: d for y, d in (details or {}).items() if d}
-    out = {"Revenue": revenue(wb, details, unit, gdp), "Receipts Trend": trend(wb, details, unit), "Cesses": cesses(wb, details, unit),
-           "Expenditure": expenditure(wb, details, unit, gdp), "Ministries": ministries(wb, details, unit),
-           "Schemes": schemes(wb, details, unit), "States": states(wb, details, unit)}
-    return {k: v for k, v in out.items() if v}
+    jobs = [("Revenue", lambda: revenue(wb, details, unit, gdp)), ("Receipts Trend", lambda: trend(wb, details, unit)),
+            ("Cesses", lambda: cesses(wb, details, unit)), ("Expenditure", lambda: expenditure(wb, details, unit, gdp)),
+            ("Ministries", lambda: ministries(wb, details, unit)), ("Schemes", lambda: schemes(wb, details, unit)),
+            ("States", lambda: states(wb, details, unit))]
+    out, failed = {}, []
+    for name, job in jobs:
+        try:
+            years = job()
+        except Exception as e:  # a changed layout in a new Budget must not stop the whole report
+            if name in wb.sheetnames:
+                del wb[name]
+            failed.append(f"{name} sheet left out: {type(e).__name__}: {e}")
+            continue
+        if years:
+            out[name] = years
+    return out, failed
