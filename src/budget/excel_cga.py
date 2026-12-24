@@ -48,9 +48,12 @@ NOTES = [
     "How to read this sheet",
     "Usual share is the median share of the full year that was collected or spent by this month over the last five full years, leaving out FY21 "
     "(pandemic). It allows for seasonality such as advance tax months, the RBI dividend in May and the March rush.",
-    "Full-year estimate is the amount so far divided by the usual share. Low and High use the highest and lowest share of those years.",
-    "Non-tax revenue and capital receipts are lumpy, so their estimate is the amount so far plus the usual amount in the months left.",
-    "States' share follows the estimate of gross tax. Net tax, totals and deficits are worked out from the rows above, so everything adds up.",
+    "How estimated shows the method on each row. So far ÷ usual share: the amount so far divided by the usual share; Low and High use the "
+    "highest and lowest share of those years.",
+    "So far + usual rest of year (non-tax revenue and capital receipts, which are lumpy): the amount so far plus the usual amount in the months left.",
+    "Gross tax has its own usual share, so the tax heads above it may not add up to it exactly. States' share follows the gross tax estimate.",
+    "Net tax, total receipts, total spending and deficits are added or subtracted from other estimates, so dividing their amount so far by their "
+    "usual share gives a different figure. Their usual share is shown for comparison only.",
     "Deficits are a small gap between two large estimates: treat them as indicative. Spending is often cut or bunched near the year end.",
     "Growth needed is what the months left must grow over the same months last year to reach the Budget figure.",
     "CGA figures are provisional and unaudited.",
@@ -73,6 +76,17 @@ def budget(key: str, fy: int, parsed: dict, details: dict) -> tuple:
         return four[["actual", "be", "re", "be_next"].index(col)] if four else None
     be = one(fy, "be_next")
     return be if be is not None else one(fy + 1, "be"), one(fy + 1, "re"), one(fy + 1, "be_next")
+
+
+METHODS = {  # how each row worked out from other rows is described
+    "states_share": "Gross tax estimate × Budget's share for States",
+    "tax_revenue_net": "Gross tax - States' share - other deductions",
+    "revenue_receipts": "Net tax + non-tax revenue",
+    "total_non_debt_receipts": "Revenue receipts + capital receipts",
+    "total_expenditure": "Revenue + capital expenditure",
+    "fiscal_deficit": "Total expenditure - total receipts",
+    "revenue_deficit": "Revenue expenditure - revenue receipts",
+    "primary_deficit": "Fiscal deficit - interest"}
 
 
 def _frame(ws, ncol):
@@ -194,7 +208,7 @@ def add(wb, data: dict | None, parsed: dict, details: dict) -> dict:
             ("tgt", f"{est_name} {_fy(fy)}"), ("full", f"Full year {last} (CGA)"), ("gb", f"Growth in {est_name} {_fy(fy)}"),
             ("need", f"Growth needed, {MONTHS[n][:3]} to Mar" if n < 11 else "Growth needed, rest of year"),
             ("done", f"Share of {est_name} done"), ("usual", "Usual share by now"),
-            ("est", f"Full-year estimate {_fy(fy)}"), ("low", "Low"), ("high", "High"), ("gest", "Growth in estimate"),
+            ("how", "How estimated"), ("est", f"Full-year estimate {_fy(fy)}"), ("low", "Low"), ("high", "High"), ("gest", "Growth in estimate"),
             ("gap", f"Estimate vs {est_name}"), ("read", "Reading")]
     if revised:
         cols += [("be", f"BE {_fy(fy)}"), ("nxt", f"BE {_fy(fy + 1)}"), ("gnxt", f"Growth in BE {_fy(fy + 1)} over RE"),
@@ -237,10 +251,17 @@ def add(wb, data: dict | None, parsed: dict, details: dict) -> dict:
                          f'IF({x["tgt"]}<{x["low"]},"{est_name} looks low","{est_name} in usual range")))')
         elif key.endswith("deficit"):
             f["read"] = "Indicative only"
+        if "est" in f:
+            if how == "share":
+                f["how"] = "So far ÷ usual share"
+            elif how == "rest":
+                f["how"] = "So far + usual rest of year"
+            else:
+                f["how"] = "Full-year actual" if n == 12 else METHODS[key]
         for k, i in at.items():
             pct = k in ("gy", "gb", "need", "done", "usual", "gest", "gap", "gnxt", "gnest")
             cell = _put(ws, key, i, f.get(k), PCT if pct else NUMFMT)
-            if k == "read":
+            if k in ("how", "read"):
                 cell.alignment = Alignment(horizontal="left")
     _frame(ws, len(cols) + 1)
     warn = PatternFill("solid", bgColor="FCE4D6")
@@ -249,5 +270,6 @@ def add(wb, data: dict | None, parsed: dict, details: dict) -> dict:
     for i, text in enumerate(NOTES):
         ws.cell(row=LAST + 2 + i, column=1, value=text).font = Font(name="Arial", size=11, bold=i == 0, italic=i > 0)
     _widths(ws, first=40, rest=15, n=len(cols) + 1)
+    ws.column_dimensions[c["how"]].width = 44
     ws.column_dimensions[c["read"]].width = 24
     return {TRACK: [fy], SEASON: past, MONTHLY: [fy] + past}
