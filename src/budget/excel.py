@@ -8,6 +8,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.hyperlink import Hyperlink
 
+from . import cga
+
 ROOT = Path(__file__).resolve().parents[2]
 COLS = [("be_next", "BE"), ("re", "RE"), ("be", "BE"), ("actual", "Actual")]  # latest year first, everywhere
 NAVY, MID, LIGHT = "1F3864", "2E75B6", "DDEBF7"
@@ -183,9 +185,13 @@ ABOUT = {
     "Major Items % of GDP": ("Expenditure", "The same items over time as a share of GDP", "Budget at a Glance"),
     "Ministries": ("Expenditure", "All ministries and departments", "Expenditure Profile"),
     "Schemes": ("Expenditure", "Every scheme, with filters by year and type", "Expenditure Profile"),
+    "CGA vs Budget": ("CGA actuals", "Running year's figures against the Budget, adjusted for seasonality", "CGA monthly accounts, Budget"),
+    "CGA Seasonality": ("CGA actuals", "Share of a year usually done by the same month", "CGA monthly accounts"),
+    "CGA Monthly": ("CGA actuals", "Receipts, spending and deficits month by month", "CGA monthly accounts"),
     "States": ("Expenditure", "Tax devolution by State, grants and loans", "Receipt Budget, Expenditure Profile"),
 }
-TABS = {"Summary": NAVY, "Revenue": "548235", "Expenditure": "C55A11", "Budget at a Glance by year": "7F7F7F"}
+TABS = {"Summary": NAVY, "Revenue": "548235", "Expenditure": "C55A11", "CGA actuals": "7030A0",
+        "Budget at a Glance by year": "7F7F7F"}
 
 
 def _link(ws, ref, sheet, text=None, target="A1"):
@@ -253,9 +259,11 @@ def add_navigation(wb, parsed: dict, unit: str, covers: dict):
         ws.column_dimensions[col].width = w
 
 
-def build_workbook(parsed: dict, col: str = "be_next", unit: str = "Rs crore (as published)", details: dict | None = None) -> Workbook:
-    """parsed: {year: {"items": {...}, "missing": [...]}}; details: {year: detail.load(year)} adds revenue and expenditure sheets."""
-    from . import excel_detail
+def build_workbook(parsed: dict, col: str = "be_next", unit: str = "Rs crore (as published)", details: dict | None = None,
+                   accounts: dict | None = None) -> Workbook:
+    """parsed: {year: {"items": {...}, "missing": [...]}}; details: {year: detail.load(year)} adds revenue and expenditure sheets;
+    accounts: cga.load() adds CGA's monthly accounts."""
+    from . import excel_cga, excel_detail
     wb = Workbook()
     ws = wb.active
     ws.title = "Cover"
@@ -273,6 +281,15 @@ def build_workbook(parsed: dict, col: str = "be_next", unit: str = "Rs crore (as
     add_gdp_share(wb, parsed)
     gdp = {y: [(p["items"].get("gdp") or {}).get(k) for k in excel_detail.C4] for y, p in parsed.items()}
     covers, failed = excel_detail.add_all(wb, details or {}, unit, gdp)
+    before = list(wb.sheetnames)
+    try:
+        covers.update(excel_cga.add(wb, accounts, parsed, details or {}))
+    except Exception as e:  # the Budget sheets must still reach the reader
+        for name in set(wb.sheetnames) - set(before):
+            del wb[name]
+        failed.append(f"CGA sheets left out: {type(e).__name__}: {e}")
+    if set(wb.sheetnames) - set(before):
+        ws["A2"] = "Sources: indiabudget.gov.in, cga.nic.in"
     for y in sorted(parsed, reverse=True):
         add_year_sheet(wb, y, parsed[y], unit)
     add_navigation(wb, parsed, unit, covers)
@@ -294,7 +311,7 @@ def export(years: list[int], out: Path | None = None, parsed_dir: Path | None = 
     details = {y: json.loads(p.read_text()) for y in years if (p := d / f"{y}_detail.json").exists()}
     out = out or ROOT / "data" / "out" / f"budget_{min(years)}-{max(years)}.xlsx"
     out.parent.mkdir(parents=True, exist_ok=True)
-    build_workbook(parsed, col, details=details).save(out)
+    build_workbook(parsed, col, details=details, accounts=cga.load(d)).save(out)
     return out
 
 
