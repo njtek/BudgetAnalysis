@@ -5,13 +5,12 @@ import tempfile
 import threading
 import time
 import uuid
-from datetime import date
 from pathlib import Path
 
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
-from budget import auth, browser_store, commentary, llm, persist, pipeline  # noqa: E402
+from budget import auth, browser_store, fetch, llm, persist, pipeline  # noqa: E402
 from streamlit_js_eval import streamlit_js_eval  # noqa: E402
 
 st.set_page_config(page_title="Union Budget Analysis", layout="centered")
@@ -52,12 +51,26 @@ if getattr(st.user, "is_logged_in", False):
 st.title("Union Budget Analysis")
 st.caption("Pick the Budget by its Feb presentation year, e.g. Budget 2026 = FY27.")
 
+DATA = Path(tempfile.gettempdir()) / "budget_data"
+STORE = persist.make(_secret("GITHUB_TOKEN") if ROLE == "owner" else "") or persist.PublicStore()
+LATEST = fetch.budget_year()  # moves to the new Budget on 1 Feb, India time
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _ready(y: int) -> bool:
+    return persist.ready(persist.PublicStore(), y, [DATA, pipeline.ROOT / "data"])
+
+
 result_box = st.container()  # report result renders at the top, always in view
 with st.form("inputs"):
     st.subheader("Report inputs")
     _have = sorted(int(p.stem) for p in (Path(__file__).parent / "data" / "parsed").glob("[0-9][0-9][0-9][0-9].json"))
-    _years = sorted(set(_have) | set(range(2015, (date.today().year if date.today() >= date(date.today().year, 2, 1) else date.today().year - 1) + 1)), reverse=True)
-    year = st.selectbox("Budget year", _years, index=0, format_func=lambda y: f"Budget {y} (FY{(y + 1) % 100:02d})")
+    _years = sorted(set(_have) | set(range(2015, LATEST + 1)), reverse=True)
+    _first = next((i for i, y in enumerate(_years) if _ready(y)), 0)  # newest Budget that has data
+    if _first:
+        st.info(f"Budget {_years[0]} is not loaded yet. It is picked up automatically once published on 1 Feb "
+                "(usually by afternoon). To use it sooner, select it and upload its PDFs in Settings.")
+    year = st.selectbox("Budget year", _years, index=_first, format_func=lambda y: f"Budget {y} (FY{(y + 1) % 100:02d})")
     older = st.multiselect("Older years for trend charts", list(range(year - 1, year - 13, -1)), default=list(range(year - 1, year - 7, -1)))
     st.markdown("**Market levels at the Budget (optional)**")
     c1, c2, c3 = st.columns(3)
@@ -198,8 +211,8 @@ if submitted:
     jid = _start_job(dict(
         year=year, compare_years=older, api_key=key or None, market=market or None, model=model, provider=provider,
         base_url=base_url, max_tokens=mt, use_tools=use_tools, search_keys=search_keys,
-        data=Path(tempfile.gettempdir()) / "budget_data", uploads=uploads or None,
-        store=persist.make(_secret("GITHUB_TOKEN") if ROLE == "owner" else "")))
+        data=DATA, uploads=uploads or None,
+        store=STORE))
     st.session_state["job"] = jid
     st.session_state["job_year"] = year
     st.session_state["job_nokey"] = not key
