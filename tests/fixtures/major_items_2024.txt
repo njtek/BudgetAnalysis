@@ -1,0 +1,44 @@
+10
+Expenditure of Major Items
+( ` ) ( In ` crore)
+2022-2023 2023-2024 2023-2024 2024-2025
+Actuals Budget Revised Budget
+Estimates Estimates Estimates
+Pension 241599 234359 238049 243296
+Defence 399123 432720 455897 454773
+- Subsidy -
+Fertiliser 251339 175100 188894 164000
+Food 272802 197350 212332 205250
+Petroleum 6817 2257 12240 11925
+# Agriculture and Allied 125875 144214 140533 151851
+Activities#
+Commerce and Industry 44363 48169 47350 47559
+Development of North East 990 5892 5892 5900
+# Education# 98567 116417 108878 125638
+Energy 65717 94915 54989 68769
+External Affairs 16661 18050 29122 22155
+Finance 11551 13574 23982 86339
+Health 73551 88956 79221 89287
+Home Affairs 120932 134917 133360 150983
+Interest 928517 1079971 1055427 1162940
+IT and Telecom 111629 93478 95781 116342
+# Others# 101108 117008 118020 144477
+Planning and Statistics 4560 6268 4475 6291
+# Rural Development# 238396 238204 238984 265808
+Scientific Departments 24041 32225 26651 32736
+Social Welfare 40470 55080 46741 56501
+@ Tax Administration@ 207431 194749 193695 203530
+of which Transfer to
+GST Compensation Fund 163506 145000 145000 150000
+Transfer to States 273393 324641 273985 322787
+# Transport # 390508 517034 524941 544128
+Union Territories 65907 61118 66676 68660
+Urban Development 77310 76432 69271 82577
+Net additional resources 45100 - 13990
+transferred to (+)/ met from ( - )
+(+) / ( - ) * dedicated reserve funds*
+Grand Total 4193157 4503097 4490486 4820512
+# / ( * )
+# Programme outlays excluding net transfer to/ from dedicated reserve funds - see note below (*)
+* (+) refers to material excess transfers from Consolidated Fund to designated Reserve Fund in Public Account; ( - ) refers to expenditure
+met from designated Reserve Fund in Public Account.

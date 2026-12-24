@@ -26,4 +26,4 @@ Up to 23 dense slides in the report's colours: charts and tables, icon cards wit
 To brand it, open **Insert > Header & Footer**, type your brand name in **Footer** and click **Apply to All**; it changes on every slide, the cover included. The same box edits the Budget name (**Date and time > Fixed**) and the slide number. On the cover, click the box at top right to add a logo. AI commentary goes in the speaker notes.
 
 ## Excel workbook
-The Cover sheet links to every sheet; each sheet links back and jumps to a Budget year. Besides Budget at a Glance it has Revenue, Receipts Trend, Cesses, Expenditure, Ministries, Schemes and States, built from `data/parsed/<year>_detail.json` (`excel_detail.py`). A sheet or year with no stored data is left out.
+The Cover sheet links to every sheet; each sheet links back and jumps to a Budget year. Besides Budget at a Glance it has Revenue, Receipts Trend, Cesses, Expenditure, Major Items (with % of GDP over time, `major.py`), Ministries, Schemes and States, built from `data/parsed/<year>_detail.json` (`excel_detail.py`). A sheet or year with no stored data is left out.

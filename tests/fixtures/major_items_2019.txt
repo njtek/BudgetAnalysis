@@ -1,0 +1,37 @@
+10
+| J n B E Expenditure of Major Items
+( ` B E ) (In ` crore)
+2017-2018 2018-2019 2018-2019 2019-2020
+i B E V ] v i V ]
+Actuals Budget Revised Budget
+Estimates Estimates Estimates
+{ x Pension 145745 168466 166618 174300
+F Defence 276572 282733 285423 305296
+b - Subsidy -
+- = B E - Fertiliser 66468 70090 70086 79996
+- J t - Food 100282 169323 171298 184220
+- { ] - Petroleum 24460 24933 24833 37478
+B E K + r B E B E { Agriculture and Allied Activities 52628 63836 86602 151518
+h V + =t M Commerce and Industry 24087 27956 28394 27043
+{ k B E B E Development of North East 2514 3000 2629 3000
+F Education 80215 85010 83626 94854
+> V Energy 42155 41104 46150 44638
+n External Affairs 13738 15011 15582 17885
+k Finance 17392 20341 18852 20121
+l Health 52994 54668 55949 64999
+M c Home Affairs 87547 93450 99034 103927
+V Interest 528952 575795 587570 660471
++ < ] + n S IT and Telecom 16899 22379 16282 21783
++ x Others 66306 72837 74895 76665
+V x + J B E Planning and Statistics 4559 5199 5415 5814
+O h B E Rural Development 134973 138097 135109 140762
+Y x B E M Scientific Departments 22115 24906 25099 27431
+V B E B E h Social Welfare 37440 44220 46492 50850
+B E | x Tax Administration 71756 105541 67448 117285
+V V A ] of which Transfer to
+F i { i x v B E + i h GST Compensation Fund 56146 90000 51735 101200
+V B E + i h Transfer to States 107501 142858 141353 155447
+{ cx Transport 110399 134572 145399 157437
+P V F j Union Territories 14216 14123 14133 15098
+c B E Urban Development 40061 41765 42965 48032
+B E V Grand Total 2141973 2442213 2457235 2786349
