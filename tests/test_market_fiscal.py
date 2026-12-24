@@ -131,6 +131,8 @@ def test_weekly_supply_against_last_year():
     now = {"trends": {"years": [2025, 2026], "kinds": ["RE", "BE"], "rows": {"gross_market_borrowings": [520.0, 1040.0]}}}
     was = {"trends": {"years": [2024, 2025], "kinds": ["RE", "BE"], "rows": {"gross_market_borrowings": [400.0, 780.0]}}}
     assert A.weekly_supply(now, was) == {"cur": 20.0, "prev_be": 15.0, "prev": 10.0, "prev_kind": "RE"}
+    now["trends"]["rows"].update(fresh_borrowings=[416.0, None], switching=[104.0, 208.0])  # switches are not new supply
+    assert A.weekly_supply(now, was) == {"cur": 16.0, "prev_be": 15.0, "prev": 8.0, "prev_kind": "RE"}
     assert A.weekly_supply(now)["prev_be"] is None and A.weekly_supply({}) is None
 
 

@@ -355,7 +355,7 @@ def financing(doc, year, parsed, detail, rev, extras, secs, bonds=None, market=N
     if wk:
         up = lambda base: f"{abs(wk['cur'] / base - 1) * 100:.0f}% {'more' if wk['cur'] >= base else 'less'}"
         kind = "actually issued" if str(wk["prev_kind"]).lower().startswith("actual") else f"in RE-{P}"
-        txt = f"Spread evenly, gross G-sec supply is about Rs {inr(wk['cur'])} crore a week."
+        txt = f"Spread evenly and leaving out bond switches, new G-sec supply is about Rs {inr(wk['cur'])} crore a week."
         cmp_ = ([f"{up(wk['prev_be'])} than the Rs {inr(wk['prev_be'])} crore a week budgeted for {P}"] if wk["prev_be"] else []) + \
                ([f"{up(wk['prev'])} than the Rs {inr(wk['prev'])} crore {kind}"] if wk["prev"] else [])
         if cmp_:
@@ -365,9 +365,9 @@ def financing(doc, year, parsed, detail, rev, extras, secs, bonds=None, market=N
                     else f" {P} supply overran its plan, so this year's figure carries some upside risk too." if wk["prev"] > wk["prev_be"] * 1.02 else "")
         bullet(doc, txt, lead="Weekly supply.")
         lines = [(f"BE-{C}", wk["cur"]), (f"{'Actual' if 'actually' in kind else 'RE'}-{P}", wk["prev"]), (f"BE-{P}", wk["prev_be"])]
-        tbl(doc, ["Gross G-sec supply", "Full year, Rs crore", "Average a week, Rs crore", f"BE-{C} against it"],
+        tbl(doc, ["New G-sec supply", "Full year, Rs crore", "Average a week, Rs crore", f"BE-{C} against it"],
             [[n, inr(v * 52), inr(v), "" if n == f"BE-{C}" else f"{(wk['cur'] / v - 1) * 100:+.1f}%"] for n, v in lines if v], widths=[150, 110, 130, 110], bold_rows=(0,),
-            title="Weekly G-sec supply against last year", src=SRC_RB + " Annual gross borrowing divided by 52; auctions are bunched, so actual weeks differ.")
+            title="Weekly G-sec supply against last year", src=SRC_RB + " Fresh borrowing, without switches, divided by 52; auctions are bunched, so actual weeks differ.")
     bullet(doc, "State development loans, RBI open market operations, liquidity and index-linked foreign demand sit outside the Budget but decide how much of this supply the market absorbs at current yields.")
     bullet(doc, "A shortfall in tax revenue or disinvestment would show up as extra borrowing or T-bills during the year.")
     if secs.get("borrowing"):
