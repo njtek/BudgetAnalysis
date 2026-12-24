@@ -60,13 +60,30 @@ def parse_lines(lines) -> dict:
     return {"rows": rows, "total": total}
 
 
+def _upright(words) -> list[tuple]:
+    """Year labels printed sideways arrive as pieces stacked bottom-up, each written backwards: join them per column."""
+    cols = []
+    for w, x, t in sorted((p for p in words if re.fullmatch(r"[\d-]{1,2}|[RBE]{1,2}", p[0])), key=lambda p: p[1]):
+        if not cols or x - cols[-1][0][1] > 3:
+            cols.append([])
+        cols[-1].append((w, x, t))
+    out = []
+    for col in cols:
+        col.sort(key=lambda p: -p[2])
+        m = re.search(r"20\d\d-\d\d(?:RE|BE)?", "".join(w[::-1] for w, _, _ in col))
+        if m:
+            out.append((m[0], col[0][1], col[0][2]))
+    return out
+
+
 def parse_chart(words) -> list[dict]:
     """Debt trend from the chart's text: words = [(text, x0, top)]. [] unless every year has its two values."""
     at = next((t for w, x, t in words if w == "DEBT" and any(o == "TRENDS" and abs(u - t) < 4 for o, _, u in words)), None)
     if at is None:
         return []
     below = [(w, x, t) for w, x, t in words if t > at]
-    years = sorted(((x, int(w[:4]), t) for w, x, t in below if re.fullmatch(r"20\d\d-\d\d", w)))
+    years = sorted((x, int(w[:4]), w[7:] or next((o for o, ox, u in below if o in ("RE", "BE") and abs(ox - x) < 30 and abs(u - t) < 20), "Actual"))
+                   for w, x, t in below + _upright(below) if re.fullmatch(r"20\d\d-\d\d(?:RE|BE)?", w))
     pct = [(x, float(w[:-1])) for w, x, t in below if re.fullmatch(r"\d\d\.\d%", w)]
     if not pct or not years:
         return []
@@ -75,9 +92,8 @@ def parse_chart(words) -> list[dict]:
     if len(pct) != 2 * len(years):
         return []
     out = []
-    for i, (x, y, top) in enumerate(years):
+    for i, (_, y, kind) in enumerate(years):
         lo, hi = sorted(v for _, v in pct[2 * i:2 * i + 2])
-        kind = next((w for w, wx, t in below if w in ("RE", "BE") and abs(wx - x) < 30 and abs(t - top) < 20), "Actual")
         out.append({"fy": y, "kind": kind, "frbm": hi, "liabilities": lo})  # the FRBM definition adds off-budget debt
     return out
 
