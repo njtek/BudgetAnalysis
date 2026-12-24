@@ -5,6 +5,7 @@ Stored in <year>_detail.json:
   "debt_trend": [{"fy": 2017, "kind": "Actual"|"RE"|"BE", "frbm": 48.9, "liabilities": 48.2}, ...]  % of GDP, from a chart"""
 import re
 
+from .analyst import bps
 from . import tabular as T
 
 COLS = ["actual", "be", "re", "be_next"]
@@ -219,10 +220,10 @@ def debt_points(trend, year: int) -> list[tuple]:
     d = cur["frbm"] - prv["frbm"]
     past = [x for x in trend if x["fy"] <= year]
     peak, low = max(past, key=lambda x: x["frbm"]), min((x for x in past if x["fy"] < year), key=lambda x: x["frbm"])
-    out = [("trending-down" if d <= 0 else "trending-up", "Debt to GDP", f"Central government debt is set at **{cur['frbm']:.1f}% of GDP in {fy(year)}**, {'down' if d < 0 else 'up'} {abs(d):.1f} points from {prv['frbm']:.1f}%." if d else
+    out = [("trending-down" if d <= 0 else "trending-up", "Debt to GDP", f"Central government debt is set at **{cur['frbm']:.1f}% of GDP in {fy(year)}**, {'down' if d < 0 else 'up'} {abs(d):.1f} points {bps(d, False)} from {prv['frbm']:.1f}%." if d else
             f"Central government debt holds at **{cur['frbm']:.1f}% of GDP**.")]
     if peak["fy"] < year:
-        out.append(("gauge", "Change from the peak", f"The peak was {peak['frbm']:.1f}% in {fy(peak['fy'])}; {peak['frbm'] - cur['frbm']:.1f} points above the current level." +
-                    (f" It is still **{cur['frbm'] - low['frbm']:.1f} points above {fy(low['fy'])}**." if cur["frbm"] - low["frbm"] >= 0.5 else "")))
-    out.append(("scale", "Two measures", f"On the Statement of Liabilities basis the figure is {cur['liabilities']:.1f}%. The FRBM measure is {cur['frbm'] - cur['liabilities']:.1f} points higher because it values external debt at current exchange rates and adds extra-budgetary liabilities."))
+        out.append(("gauge", "Change from the peak", f"The peak was {peak['frbm']:.1f}% in {fy(peak['fy'])}; {peak['frbm'] - cur['frbm']:.1f} points {bps(peak['frbm'] - cur['frbm'], False)} above the current level." +
+                    (f" It is still **{cur['frbm'] - low['frbm']:.1f} points {bps(cur['frbm'] - low['frbm'], False)} above {fy(low['fy'])}**." if cur["frbm"] - low["frbm"] >= 0.5 else "")))
+    out.append(("scale", "Two measures", f"On the Statement of Liabilities basis the figure is {cur['liabilities']:.1f}%. The FRBM measure is {cur['frbm'] - cur['liabilities']:.1f} points {bps(cur['frbm'] - cur['liabilities'], False)} higher because it values external debt at current exchange rates and adds extra-budgetary liabilities."))
     return out

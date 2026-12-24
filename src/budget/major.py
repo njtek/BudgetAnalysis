@@ -4,6 +4,7 @@ Stored in <year>_detail.json as "major_items": {"rows": [{key, label, actual, be
 "notes": [...]}. Rows follow the published order and add up to the total, except "of which" rows (memo = True)."""
 import re
 
+from .analyst import bps
 from . import tabular as T
 
 COLS = ["actual", "be", "re", "be_next"]
@@ -182,7 +183,7 @@ def points(rows, total: dict, gdp: dict | None, last: str, ng=None, notes=()) ->
         out.append(("layers", "Largest heads", f"{_join([big[0]['name']] + [_lc(r['name']) for r in big[1:]])} take **{s / total['be_next'] * 100:.0f}% of all spending**" + (f", or {s / g['be_next'] * 100:.1f}% of GDP. " if g.get("be_next") else ". ") +
                     f"Interest alone is {next((r['be_next'] for r in named if r['key'] == 'interest'), 0) / total['be_next'] * 100:.0f}%."))
     up, down = movers(rows)
-    f = lambda r: f"{_lc(r['name'])} ({r['pp']:+.2f} points to {r['share']:.2f}%)"
+    f = lambda r: f"{_lc(r['name'])} ({r['pp']:+.2f} points {bps(r['pp'])} to {r['share']:.2f}%)"
     if up and down:
         rise, gain = [r for r in named if (r["growth"] or 0) > 0], [r for r in named if (r["pp"] or 0) >= 0.005]
         t = "Gains: " + _join(f(r) for r in up) + ". Losses: " + _join(f(r) for r in down) + "."

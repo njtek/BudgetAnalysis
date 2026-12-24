@@ -209,7 +209,7 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         avg = (ser[pk][0] * 100 - prv) / yrs_n
         step = prv - cur
         slow = step < avg * 0.6
-        headline(doc, f"The deficit narrows {step:.1f} pp to {cur:.1f}% of GDP, " + (f"below the average annual reduction of {avg:.1f} pp since {fy(pk)}" if slow else f"in line with the average annual reduction of {avg:.1f} pp since {fy(pk)}"))
+        headline(doc, f"The deficit narrows {step:.1f} pp {NC.bps(step, False)} to {cur:.1f}% of GDP, " + (f"below the average annual reduction of {avg:.1f} pp {NC.bps(avg, False)} since {fy(pk)}" if slow else f"in line with the average annual reduction of {avg:.1f} pp {NC.bps(avg, False)} since {fy(pk)}"))
         para(doc, f"The ratio has fallen from {ser[pk][0] * 100:.1f}% in {fy(pk)} to {cur:.1f}% in {C}. " +
              ("As the pace of consolidation slows, **delivery depends more on revenue growth**; the revenue section assesses these assumptions." if slow else "The consolidation path is broadly maintained."))
     add_table(doc, parsed, year, SECTIONS["fiscal"], gdp_rows=bool(g), title="Deficit measures")
@@ -226,18 +226,18 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         down, up = sorted((x for x in drv if x[1] < -0.02), key=lambda x: x[1]), sorted((x for x in drv if x[1] > 0.02), key=lambda x: -x[1])
         doc.add_heading("Change in the deficit", 2)
         spend = sum(v for k, v in drv if k in ("Interest payments", "Capital expenditure", "Other revenue spending"))
-        txt = f"The deficit {'narrows' if tot < 0 else 'widens'} by {abs(tot):.2f} pp of GDP. "
+        txt = f"The deficit {'narrows' if tot < 0 else 'widens'} by {abs(tot):.2f} pp {NC.bps(tot, False)} of GDP. "
         if down:
-            txt += f"{join_and([down[0][0]] + [lcf(k) for k, _ in down[1:3]])} drive{'s' if len(down[:3]) == 1 else ''} the reduction ({', '.join(f'{v:+.2f}' for _, v in down[:3])} pp). "
+            txt += f"{join_and([down[0][0]] + [lcf(k) for k, _ in down[1:3]])} drive{'s' if len(down[:3]) == 1 else ''} the reduction ({', '.join(NC.pp(v) for _, v in down[:3])}). "
         if up:
-            txt += f"{join_and([up[0][0]] + [lcf(k) for k, _ in up[1:3]])} partly offset{'s' if len(up[:3]) == 1 else ''} it ({', '.join(f'{v:+.2f}' for _, v in up[:3])} pp)."
+            txt += f"{join_and([up[0][0]] + [lcf(k) for k, _ in up[1:3]])} partly offset{'s' if len(up[:3]) == 1 else ''} it ({', '.join(NC.pp(v) for _, v in up[:3])})."
         para(doc, txt)
         if tot < 0 and spend < 0:
             cap = next(v for k, v in drv if k == "Capital expenditure")
             bullet(doc, "**The adjustment comes mainly from expenditure restraint rather than higher revenue**" + (", with capital expenditure largely protected." if cap > -0.03 else ", with capital expenditure absorbing part of it."), lead="Quality.")
         sale = next(v for k, v in drv if k.startswith("Asset sales"))
         if sale < -0.05:
-            bullet(doc, f"Asset sales and loan recoveries contribute {-sale:.2f} pp, {'more than the whole improvement' if -sale > -tot > 0 else 'a sizeable part'}. These receipts carry the most uncertainty.", lead="Key risk.")
+            bullet(doc, f"Asset sales and loan recoveries contribute {-sale:.2f} pp {NC.bps(sale, False)}, {'more than the whole improvement' if -sale > -tot > 0 else 'a sizeable part'}. These receipts carry the most uncertainty.", lead="Key risk.")
         _img(doc, charts.contributions(drv, f"Change in the deficit by component, RE-{P} to BE-{C} (pp of GDP)", "Source: Union Budget documents; staff calculations. Bars to the left narrow the deficit."))
     doc.add_heading("Deficit composition", 2)
     cx = it.get("capital_expenditure", {})
@@ -264,7 +264,7 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         vals = [ratio(num, den, c) for c in ("actual", "be", "re", "be_next")]
         if any(v is not None for v in vals):
             chg = None if vals[2] is None or vals[3] is None else (vals[3] - vals[2]) * 100
-            rows_.append([lab] + [_p(v) for v in vals] + ["n/a" if chg is None else f"{NC.signed(chg, 1)} pp"])
+            rows_.append([lab] + [_p(v) for v in vals] + ["n/a" if chg is None else NC.pp(chg)])
     tbl(doc, ["Ratio", f"Actual-{fy(year-2)}", f"BE-{P}", f"RE-{P}", f"BE-{C}", f"BE-{C} vs RE-{P}"], rows_, widths=[150, 58, 58, 58, 58, 78],
         title="Deficit ratios", src="Source: Union Budget documents; staff calculations.")
     _img(doc, charts.long_series(by_year, [], "Fiscal structure ratios (%)", RATIOS[:2] + RATIOS[3:]))
@@ -274,9 +274,9 @@ def fiscal(doc, year, parsed, by_year, detail, secs, extras=None):
         rows_ = []
         for pct in (1, 2, 3):
             gap = tx["be_next"] * pct / 100
-            rows_.append([f"Net tax revenue {pct}% short", _n(gap), f"{(fd['be_next'] + gap) / g['be_next'] * 100:.2f}%", f"{gap / g['be_next'] * 100:.2f} pp"])
+            rows_.append([f"Net tax revenue {pct}% short", _n(gap), f"{(fd['be_next'] + gap) / g['be_next'] * 100:.2f}%", NC.pp(gap / g['be_next'] * 100)])
         gap = g["be_next"] * 0.01
-        rows_.append(["Nominal GDP 1% lower", "0", f"{fd['be_next'] / (g['be_next'] - gap) * 100:.2f}%", f"{(fd['be_next'] / (g['be_next'] - gap) - fd['be_next'] / g['be_next']) * 100:.2f} pp"])
+        rows_.append(["Nominal GDP 1% lower", "0", f"{fd['be_next'] / (g['be_next'] - gap) * 100:.2f}%", NC.pp((fd['be_next'] / (g['be_next'] - gap) - fd['be_next'] / g['be_next']) * 100)])
         tbl(doc, ["Scenario, no offsetting cut", "Extra borrowing (Rs crore)", f"{C} deficit (% of GDP)", "Change"], rows_, widths=[190, 110, 100, 70],
             title="Sensitivity of the deficit to revenue and GDP", src="Source: Union Budget documents; staff calculations. Spending is assumed unchanged.")
     if secs.get("fiscal_math"):
@@ -542,7 +542,7 @@ def announcements(doc, year, rows, label=None, score=0, speech=True, live=None):
     said = [(t, *v) for t, v in seen.items() if v[0] in ("Positive", "Negative") and abs(v[3]) >= 0.5]
     for t, sig, idx, m, rel in sorted(said, key=lambda x: -abs(x[4]))[:3]:
         agree = (sig == "Positive") == (rel > 0)
-        bullet(doc, f"{idx} moved {m:+.1f}% on the day, **{abs(rel):.1f} points {'better' if rel > 0 else 'worse'} than the Nifty 50**. "
+        bullet(doc, f"{idx} moved {m:+.1f}% on the day, **{abs(rel):.1f} points {NC.bps(rel, False)} {'better' if rel > 0 else 'worse'} than the Nifty 50**. "
                + ("The market response was consistent with this assessment." if agree else "The initial market response did not follow, which suggests other news or implementation questions carried more weight."), lead=f"{t}.")
     if easing:
         good = next(r for r in sorted(rows, key=lambda r: -r["score"]) if r["signal"] == "Positive")

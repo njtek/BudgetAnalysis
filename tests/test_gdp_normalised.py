@@ -36,7 +36,7 @@ def test_charts_normalised():
 
 def test_norm_cells():
     g4 = [10000.0, 11000.0, 11000.0, 12000.0]
-    assert norm.cells([900, 1000, 1100, 1200], g4) == ["10.00%", "0.00 pp"]
+    assert norm.cells([900, 1000, 1100, 1200], g4) == ["10.00%", "0.00 pp (0bps)"]
     assert norm.cells([1, 2, 3, 4], None) == ["", ""]
 
 

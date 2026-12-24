@@ -107,8 +107,8 @@ def add_table(doc, parsed, year, keys, gdp_rows=False, title=None):
             cur_ = (raw["be_next"] / g["be_next"] * 100) if raw.get("be_next") and g.get("be_next") else None
             prv_ = (raw["re"] / g["re"] * 100) if raw.get("re") and g.get("re") else None
             pb_ = (raw["be"] / g["be"] * 100) if raw.get("be") and g.get("be") else None
-            gv[5] = "" if cur_ is None or pb_ is None else f"{NC.signed(cur_ - pb_)} pp"
-            gv[6] = "" if cur_ is None or prv_ is None else f"{NC.signed(cur_ - prv_)} pp"
+            gv[5] = "" if cur_ is None or pb_ is None else NC.pp(cur_ - pb_)
+            gv[6] = "" if cur_ is None or prv_ is None else NC.pp(cur_ - prv_)
             for i, v in enumerate(gv):
                 gc[i].text = ""
                 run = gc[i].paragraphs[0].add_run(v); run.font.size = Pt(10); run.italic = True; run.font.color.rgb = RGBColor(0x6B, 0x6B, 0x6B)

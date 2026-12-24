@@ -433,6 +433,6 @@ def market_reaction(doc, year, market, live=None):
     if live.get("next"):
         f = lambda v: "n/a" if v is None else f"{NC.signed(v)}%"
         heads = ["Index", f"Close, {day.day} {day:%b}", "Budget day", "Against Nifty 50", "Next session"] + ([f"Total to {live['week_date'].day} {live['week_date']:%b}"] if live.get("week") else [])
-        table(doc, heads, [[nice(n) if n != "Nifty 50" else n, f"{got[n][0]:,.0f}", f(got[n][1]), "" if n == "Nifty 50" else f"{NC.signed(got[n][1] - bench)} pp", f(LM.move(live, n, "next"))]
+        table(doc, heads, [[nice(n) if n != "Nifty 50" else n, f"{got[n][0]:,.0f}", f(got[n][1]), "" if n == "Nifty 50" else NC.pp(got[n][1] - bench), f(LM.move(live, n, "next"))]
                            + ([f(LM.since(live, n))] if live.get("week") else []) for n in ["Nifty 50"] + sect], widths=[130] + [374 / (len(heads) - 1)] * (len(heads) - 1),
               strong=(0,), title="Index moves on Budget day and after", src=src + (" Rupee: European Central Bank reference rate." if fx else ""))

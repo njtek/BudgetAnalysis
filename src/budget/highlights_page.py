@@ -179,7 +179,7 @@ def bullets(year, parsed, detail, extras=None, market=None, prev_detail=None, li
                     (f" vs {gp * 100:.2f}% in {P}.", "")])
         if parsed["items"].get("fiscal_deficit", {}).get("be_next"):
             r = parsed["items"]["fiscal_deficit"]["be_next"] / gt[year] * 100
-            out[-1].append((f" If growth were one point lower, this would raise the deficit ratio by about {r * 0.01 / (1 + gc) :.2f} pp on its own.", ""))
+            out[-1].append((f" If growth were one point lower, this would raise the deficit ratio by about {r * 0.01 / (1 + gc) :.2f} pp ({r * 1 / (1 + gc):.0f}bps) on its own.", ""))
     fd = v.get("fiscal_deficit", {})
     # 2 FD prev year RE vs BE
     if fd.get("re") and fd.get("be"):

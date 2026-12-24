@@ -7,6 +7,7 @@ import re
 
 from pptx.util import Pt
 
+from .norm import bps
 from . import analysis as AN
 from . import highlights_page as hp
 from . import live_market as LM
@@ -199,7 +200,7 @@ class Deck:
         fr, fb = self.share("fiscal_deficit", "re"), self.share("fiscal_deficit", "be")
         if fr and fb:
             out.append(("target", "Fiscal discipline", f"{self.P} is set to close at {fr:.1f}% of GDP against a target of {fb:.1f}%. " + ("The target was met." if fr <= fb + 0.05 else "The target was missed.") +
-                        (f" This year's cut is only {fr - self.share('fiscal_deficit'):.2f} points, so most of the adjustment has already taken place." if 0 <= fr - (self.share("fiscal_deficit") or 0) < 0.2 else "")))
+                        (f" This year's cut is only {fr - self.share('fiscal_deficit'):.2f} points {bps(fr - self.share('fiscal_deficit'), False)}, so most of the adjustment has already taken place." if 0 <= fr - (self.share("fiscal_deficit") or 0) < 0.2 else "")))
         nt = self.growth("tax_revenue_net")
         if nt is not None and self.ng:
             hot = [lcf(x["label"]) for x in self.heads(AN.KEYS) if x["view"].startswith("Ambitious")]
@@ -295,7 +296,7 @@ class Deck:
                     points=[K.ORANGE if v > 0 else K.BLUE for _, v in drv] + [K.NAVY], title=f"Change in the deficit, {self.RE} to {self.BE}, points of GDP", size=10)
         out = []
         if cut is not None:
-            out.append(("trending-down" if cut >= 0 else "trending-up", "Pace of consolidation", f"This year's {'cut' if cut >= 0 else 'rise'} is {abs(cut):.2f} points" + (f", against an average of {avg:.1f} points a year since {fy(pk)}. The policy focus is shifting from the yearly deficit to the debt ratio." if avg and cut < avg * 0.6 else ".")))
+            out.append(("trending-down" if cut >= 0 else "trending-up", "Pace of consolidation", f"This year's {'cut' if cut >= 0 else 'rise'} is {abs(cut):.2f} points {bps(cut, False)}" + (f", against an average of {avg:.1f} points {bps(avg, False)} a year since {fy(pk)}. The policy focus is shifting from the yearly deficit to the debt ratio." if avg and cut < avg * 0.6 else ".")))
         a, z, cx = self.ratio("revenue_deficit", "fiscal_deficit"), self.ratio("revenue_deficit", "fiscal_deficit", "re"), self.ratio("capital_expenditure", "fiscal_deficit")
         if a and cx:
             out.append(("scale", "Deficit composition", f"{a:.0f}% of borrowing pays for day-to-day spending" + (f" ({z:.0f}% in {self.P})" if z else "") + f". Capital expenditure equals {cx:.0f}% of the deficit" + (", so most borrowing builds assets." if cx > 60 else ".")))
@@ -305,10 +306,10 @@ class Deck:
             out.append(("percent", "Interest and the primary deficit", f"Interest grows {ip * 100:.1f}% against {self.ng * 100:.1f}% for nominal GDP." + (f" Without interest the deficit is just {pdv:.1f}% of GDP, so past debt, not new policy, drives borrowing." if pdv is not None and pdv < 1.5 else "")))
         if drv:
             wide, tight = max(drv, key=lambda t: t[1]), min(drv, key=lambda t: t[1])
-            out.append(("layers", "Main drivers", f"{tight[0]} narrows the deficit by {abs(tight[1]):.2f} points, while {lcf(wide[0])} widens it by {wide[1]:.2f}. " + ("The adjustment comes from holding back routine spending." if tight[0].startswith("Other revenue") else "")))
+            out.append(("layers", "Main drivers", f"{tight[0]} narrows the deficit by {abs(tight[1]):.2f} points {bps(tight[1], False)}, while {lcf(wide[0])} widens it by {wide[1]:.2f} {bps(wide[1], False)}. " + ("The adjustment comes from holding back routine spending." if tight[0].startswith("Other revenue") else "")))
         K.cards(s, K.M, K.TOP + 3.08, K.CW, 1.42, out, 4)
         tx, gd, fd = self.val("tax_revenue_net"), self.gdp.get("be_next"), self.val("fiscal_deficit")
-        K.strip(s, f"{'Headroom is limited' if prv - cur < 2 * tx / gd else 'There is some headroom'}: a 1% shortfall in net tax revenue adds Rs {inr(round(tx * 0.01, -2))} crore, or {tx / gd:.2f} points. It would take a {max((prv - cur) / (tx / gd), 0):.1f}% miss to offset this year's consolidation." if tx and gd and cut and cut > 0 else
+        K.strip(s, f"{'Headroom is limited' if prv - cur < 2 * tx / gd else 'There is some headroom'}: a 1% shortfall in net tax revenue adds Rs {inr(round(tx * 0.01, -2))} crore, or {tx / gd:.2f} points {bps(tx / gd, False)}. It would take a {max((prv - cur) / (tx / gd), 0):.1f}% miss to offset this year's consolidation." if tx and gd and cut and cut > 0 else
                 "The path depends on revenue: any shortfall adds directly to the deficit unless spending is cut.")
 
     def financing(self):
@@ -470,9 +471,9 @@ class Deck:
         m = self.detail["major_items"]["total"]
         big = sorted((r for r in rows if r["key"] not in ("others", "reserve")), key=lambda r: -r["be_next"])[:3]
         s = self.slide("Expenditure of major items", f"{big[0]['name']}, {lcf(big[1]['name'])} and {lcf(big[2]['name'])} take {sum(r['be_next'] for r in big) / m['be_next'] * 100:.0f}% of all spending",
-                       f"Source: Union Budget, Budget at a Glance, Expenditure of Major Items. Growth and change in points of GDP (pts) are {self.BE} over {self.RE}.", "spending")
+                       f"Source: Union Budget, Budget at a Glance, Expenditure of Major Items. Growth and change in share of GDP, in basis points (bps), are {self.BE} over {self.RE}.", "spending")
         num = lambda v: "n/a" if v is None else inr(v) if v >= 0 else f"({inr(-v)})"
-        line = lambda n, r, gr, sh, pp: [n, num(r["be_next"]), num(r["re"]), num(r["be"]), _p(gr), "n/a" if sh is None else f"{sh:.2f}%", "n/a" if pp is None else signed(pp)]
+        line = lambda n, r, gr, sh, pp: [n, num(r["be_next"]), num(r["re"]), num(r["be"]), _p(gr), "n/a" if sh is None else f"{sh:.2f}%", "n/a" if pp is None else signed(pp * 100, 0)]
         body = [line(r["name"], r, r["growth"], r["share"], r["pp"]) for r in rows]
         sh = [m[c] / self.gdp[c] * 100 if self.gdp.get(c) else None for c in ("be_next", "re")]
         body.append(line("Grand Total", m, _g(m["be_next"], m["re"]), sh[0], sh[0] - sh[1] if None not in sh else None))
@@ -481,7 +482,7 @@ class Deck:
         half, cut = (K.CW - 0.2) / 2, -(-len(body) // 2)
         wd = [half - 4.64, 0.86, 0.86, 0.86, 0.7, 0.7, 0.66]
         for x, part, name in ((K.M, body[:cut], "Major items, first half"), (K.M + half + 0.2, body[cut:], "Major items, second half")):
-            K.table(s, x, K.TOP, wd, ["Rs crore", self.BE, self.RE, self.PBE, "Growth", "% GDP", "Pts"], part, name, size=10.5, strong=[i for i, r in enumerate(part) if r[0] == "Grand Total"], height=4.5)
+            K.table(s, x, K.TOP, wd, ["Rs crore", self.BE, self.RE, self.PBE, "Growth", "% GDP", "bps"], part, name, size=10.5, strong=[i for i, r in enumerate(part) if r[0] == "Grand Total"], height=4.5)
         pts = [p for p in self.major_points(rows) if p[0] in ("layers", "triangle-alert")]
         if cut <= 12:
             K.cards(s, K.M, K.TOP + 3.62, K.CW, 0.92, pts, 2)
@@ -717,7 +718,7 @@ class Deck:
         out = [("map-pin", "Concentration", f"{join_and(x['state'] for x in top[:3])} take {sum(x['share'] for x in top[:3]):.0f}% of the pool; the top ten take {sum(x['share'] for x in top):.0f}%.")]
         if shift and max(abs(v) for _, v in shift) > 0.01:
             a, z = max(shift, key=lambda t: t[1]), min(shift, key=lambda t: t[1])
-            out.append(("scale", "New sharing formula", f"{a[0]} gains most in share, by {a[1]:.2f} points, and {z[0]} loses most, by {-z[1]:.2f}. State finances and bond spreads will adjust to this."))
+            out.append(("scale", "New sharing formula", f"{a[0]} gains most in share, by {a[1]:.2f} points {bps(a[1], False)}, and {z[0]} loses most, by {-z[1]:.2f} {bps(z[1], False)}. State finances and bond spreads will adjust to this."))
         ln = t.get("special_assistance_loan") or {}
         if ln.get("be_next") and ln.get("re"):
             out.append(("hard-hat", "Loans for investment", f"Interest-free loans {_verb(ln['be_next'] - ln['re'], 'rise', 'fall')} to Rs {inr(ln['be_next'])} crore. " + ("The higher allocation supports State capital spending." if ln["be_next"] > ln["re"] else "")))

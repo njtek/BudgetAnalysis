@@ -4,6 +4,7 @@ All inputs are parsed Budget numbers (Rs crore). Nothing here needs an API key.
 """
 from statistics import median
 
+from .analyst import pp as _pp
 from .analyst import inr
 from .detail import gdp_table
 
@@ -98,7 +99,7 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
         c = fd["be_next"] / g["be_next"] * 100
         d = c - expect["fd"]
         s_ = "positive" if d < -0.05 else "negative" if d > 0.05 else "neutral"
-        surprise.append(("Fiscal deficit vs consensus", f"{c:.1f}% of GDP against {expect['fd']:.1f}% expected ({d:+.2f} pp).", s_, "expectation"))
+        surprise.append(("Fiscal deficit vs consensus", f"{c:.1f}% of GDP against {expect['fd']:.1f}% expected ({_pp(d)}).", s_, "expectation"))
     for key, lab, k in (("net", "Net borrowing vs consensus", "net_market_borrowings"), ("gross", "Gross borrowing vs consensus", "gross_market_borrowings")):
         v = last(k)
         if expect.get(key) is not None and v:
@@ -110,7 +111,7 @@ def scorecard(year, parsed, detail, rev=None, extras=None, expect=None):
     if fd.get("be_next") and fd.get("re") and g.get("be_next") and g.get("re"):
         c, p = fd["be_next"] / g["be_next"] * 100, fd["re"] / g["re"] * 100
         s = "positive" if c < p - 0.05 else "negative" if c > p + 0.05 else "neutral"
-        out.append(("Fiscal deficit path", f"{c:.1f}% of GDP in BE vs {p:.1f}% in RE ({c - p:+.2f} pp).", s))
+        out.append(("Fiscal deficit path", f"{c:.1f}% of GDP in BE vs {p:.1f}% in RE ({_pp(c - p)}).", s))
     nt, ntp = last("net_market_borrowings"), last("net_market_borrowings", -2)
     if nt and ntp:
         gg = nt / ntp - 1

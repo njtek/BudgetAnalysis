@@ -128,3 +128,20 @@ def inr(v) -> str:
 
 def lakh(v) -> str:
     return "n/a" if v is None else f"{v / 1e5:,.2f}"
+
+
+def signed(v, dp=2):
+    """Signed number without a sign on zero: +0.04, -0.30, 0.00."""
+    s = f"{v:+.{dp}f}"
+    return s[1:] if not float(s) else s
+
+
+def bps(v, sign=True):
+    """Basis points in brackets for a change given in percentage points: 0.05 -> (+5bps)."""
+    s = signed(v * 100, 0) if sign else f"{abs(v) * 100:.0f}"
+    return f"({s}bps)"
+
+
+def pp(v, dp=2):
+    """Signed change in percentage points with basis points: +0.05 pp (+5bps)."""
+    return f"{signed(v, dp)} pp {bps(v)}"

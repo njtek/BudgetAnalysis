@@ -56,7 +56,7 @@ def _blocks(wb, name, title, sub, years, lines, gdp=None, filt=False):
     ws = wb.create_sheet(name)
     _title(ws, title, sub)
     gdp = {y: g for y, g in (gdp or {}).items() if g and g[3]}
-    w = 8 if gdp else 6
+    w = 9 if gdp else 6
     ncol, first, last = 1 + w * len(years), 6, 5 + len(lines)
     grow = last + 2
     _header(ws, 5, ["Item"])
@@ -66,7 +66,7 @@ def _blocks(wb, name, title, sub, years, lines, gdp=None, filt=False):
         t = ws.cell(row=4, column=c0, value=f"Budget {_fy(y)}")
         t.font, t.fill, t.alignment = HDR, PatternFill("solid", fgColor=MID), Alignment(horizontal="center")
         heads = [f"BE {_fy(y)}", f"RE {_fy(y - 1)}", f"BE {_fy(y - 1)}", f"Actual {_fy(y - 2)}", f"vs RE {_fy(y - 1)}", f"vs BE {_fy(y - 1)}"]
-        for j, h in enumerate(heads + ([f"BE {_fy(y)}, % of GDP", f"vs RE {_fy(y - 1)} (pp)"] if gdp else [])):
+        for j, h in enumerate(heads + ([f"BE {_fy(y)}, % of GDP", f"vs RE {_fy(y - 1)} (pp)", f"vs RE {_fy(y - 1)} (bps)"] if gdp else [])):
             c = ws.cell(row=5, column=c0 + j, value=h)
             c.font, c.border, c.fill = HDR, BOX, PatternFill("solid", fgColor=NAVY)
             c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
@@ -93,6 +93,7 @@ def _blocks(wb, name, title, sub, years, lines, gdp=None, filt=False):
                 _body(ws, r, c0 + 6, f'=IF(OR({cur}{r}="",{g}=""),"",{cur}{r}/{g}*100)', "0.00", **kw)
                 _body(ws, r, c0 + 7, f'=IF(OR({cur}{r}="",{re_}{r}="",{g}="",{p}=""),"",{cur}{r}/{g}*100-{re_}{r}/{p}*100)',
                       "+0.00;-0.00;0.00", **kw)
+                _body(ws, r, c0 + 8, f'=IF({L(c0 + 7)}{r}="","",{L(c0 + 7)}{r}*100)', "+0;-0;0", **kw)
     if gdp:
         _body(ws, grow, 1, "Nominal GDP (reference)")
         for i, y in enumerate(years):
