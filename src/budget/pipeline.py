@@ -1,9 +1,9 @@
-"""End to end: fetch/parse years, commentary, docx + xlsx bytes."""
+"""End to end: fetch/parse years, commentary, docx + pptx + xlsx bytes."""
 import io
 import json
 from pathlib import Path
 
-from . import agent, persist, bonds, commentary, llm, detail, docyear, excel, fetch, highlights, markets, parse, quality, report, sectors
+from . import agent, persist, bonds, commentary, llm, detail, docyear, excel, fetch, highlights, markets, parse, quality, report, sectors, slides
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -156,7 +156,12 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
             persist.push(store, y, data / "parsed")
     wb = excel.build_workbook(by_year, details={**dets, year: det})
     xb = io.BytesIO(); wb.save(xb)
-    return {"docx": report.to_bytes(doc), "xlsx": xb.getvalue(), "commentary": com, "parsed": parsed, "quality_notes": notes,
+    try:
+        deck = slides.to_bytes(slides.build(year, parsed, by_year, det, dets, speech, hl, mrows, sect, market, com["sections"]))
+    except Exception as e:  # the Word and Excel files must still reach the reader
+        deck = None
+        notes.append(f"PowerPoint skipped: {type(e).__name__}: {e}")
+    return {"pptx": deck, "docx": report.to_bytes(doc), "xlsx": xb.getvalue(), "commentary": com, "parsed": parsed, "quality_notes": notes,
             "diagnostics": {"missing": parsed.get("missing", []), "number_checks": com["warnings"], "quality": notes,
                             "sections_without_commentary": [] if com["sections"] else ["all commentary sections (no API key)"]}}
 
@@ -173,4 +178,6 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     (out / f"budget_{yr}.docx").write_bytes(res["docx"])
     (out / f"budget_{yr}.xlsx").write_bytes(res["xlsx"])
+    if res["pptx"]:
+        (out / f"budget_{yr}.pptx").write_bytes(res["pptx"])
     print("wrote", out, "quality notes:", len(res["quality_notes"]), "warnings:", res["commentary"]["warnings"][:5])

@@ -1,5 +1,5 @@
 # BudgetAnalysis
-Analyses the Indian Union Budget and produces a Word report (tables, charts, commentary) plus an Excel workbook.
+Analyses the Indian Union Budget and produces a Word report (tables, charts, commentary), a PowerPoint deck and an Excel workbook.
 
 **App: https://budgetanalysis.streamlit.app**
 
@@ -9,7 +9,7 @@ Analyses the Indian Union Budget and produces a Word report (tables, charts, com
 3. **Settings → add your own AI key.** Pick a provider (Anthropic, OpenAI, Gemini, or any OpenAI-compatible one such as Sarvam: base URL `https://api.sarvam.ai/v2`, model `sarvam-105b`) and paste your key. It is used for your session only, never saved or logged. No key = report without commentary.
 4. **Pick the Budget year** (2025 = FY26, Budget of 1 Feb 2025) and older years for trends. Optionally enter market levels and Budget-day reactions.
 5. **If the Budget site cannot be reached**, upload the Budget at a Glance and Speech PDFs for that year (Settings).
-6. Click **Generate report**, then download the **Word** and **Excel** files.
+6. Click **Generate report**, then download the **Word**, **PowerPoint** and **Excel** files.
    Brand the Word file: click the logo box on the cover to pick your logo, and type your brand name once over `[Your brand name]`; Word repeats it in every header.
 
 ## Run locally
@@ -20,6 +20,10 @@ See [DEPLOY.md](DEPLOY.md) (Streamlit Cloud, Secrets, Google login, allowlist). 
 
 ## Extra documents
 Receipt Budget (`allrec.pdf`), its Annexure 14 (`annex14.pdf`) and the Expenditure Profile can be fetched or uploaded in Settings. They add cess/surcharge, GST compensation cess, State-wise devolution, debt maturity, arrears and tax-expenditure sections. Parsers: `receipts_extra.py`; report: `report_extra.py`. Each budget revises the prior two years, so newer documents override stored figures.
+
+## PowerPoint deck
+About 20 slides in the report's colours, one message each, with editable charts (`slides.py`, `pptx_kit.py`). A slide is left out when its data is missing.
+To brand it, open **View > Slide Master** and change `[Your brand name]` in the footer once; on the cover, type your name and click the box at top right to add a logo. AI commentary goes in the speaker notes.
 
 ## Excel workbook
 The Cover sheet links to every sheet; each sheet links back and jumps to a Budget year. Besides Budget at a Glance it has Revenue, Receipts Trend, Cesses, Expenditure, Ministries, Schemes and States, built from `data/parsed/<year>_detail.json` (`excel_detail.py`). A sheet or year with no stored data is left out.
