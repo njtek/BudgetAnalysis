@@ -22,6 +22,8 @@ def of_text(text: str, key: str) -> int | None:
     if key == "bag":  # the GDP footnote always covers the new Budget year; prose also names other years
         from . import gdp
         return max(gdp.extract(text.splitlines()), default=None)
+    if key == "major_items":  # one table; its last column is the new Budget year
+        return max(labels(text), default=None)
     m = HEADER.search(text)
     return int(m.group(1)) if m else None
 
