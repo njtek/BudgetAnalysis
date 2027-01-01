@@ -172,6 +172,41 @@ def add_gdp_share(wb, parsed: dict):
     _widths(ws, n=1 + 8 * len(years))
 
 
+def add_gdp_series(wb):
+    """Nominal GDP as the Budgets state it (2011-12 base) against MoSPI's 2022-23 base, and GVA sector shares."""
+    from . import nas
+    from .detail import budget_gdp_table, gdp_table
+    b, n, m = budget_gdp_table(), gdp_table("new"), nas.nominal()
+    if not m or "% of GDP" not in wb.sheetnames:
+        return
+    ws = wb.create_sheet("GDP Series", wb.sheetnames.index("% of GDP") + 1)
+    _title(ws, "Nominal GDP: Budget figures and MoSPI's new series (base 2022-23)",
+           "Rs crore. New series: MoSPI back series to 2021-22, current series after; years MoSPI has not estimated take the Budget's growth.")
+    _header(ws, 4, ["FY", "GDP in Budget (2011-12 base)", "GDP, 2022-23 base", "Difference (%)", "Growth, Budget (%)", "Growth, new (%)", "Source of new figure"])
+    ys = sorted(set(m) | set(n))
+    for r, y in enumerate(ys, 5):
+        band = r % 2 == 0
+        _body(ws, r, 1, _fy(y), band=band)
+        _body(ws, r, 2, b.get(y), "#,##0", band=band)
+        _body(ws, r, 3, n.get(y) or m.get(y), "#,##0", band=band)
+        _body(ws, r, 4, f'=IF(OR(B{r}="",C{r}=""),"",(C{r}/B{r}-1)*100)', "+0.0;-0.0;0.0", band=band)
+        if r > 5:
+            _body(ws, r, 5, f'=IF(OR(B{r}="",B{r - 1}=""),"",(B{r}/B{r - 1}-1)*100)', "0.0", band=band)
+            _body(ws, r, 6, f'=IF(OR(C{r}="",C{r - 1}=""),"",(C{r}/C{r - 1}-1)*100)', "0.0", band=band)
+        _body(ws, r, 7, "MoSPI" if y in m else "Budget growth on MoSPI level", band=band)
+    sh = nas.sector_shares()
+    if sh:
+        r0 = len(ys) + 7
+        secs = sorted({k for v in sh.values() for k in v})
+        _header(ws, r0, ["FY, % of GVA (2022-23 base)"] + secs)
+        for r, y in enumerate(sorted(sh), r0 + 1):
+            _body(ws, r, 1, _fy(y), band=r % 2 == 0)
+            for j, k in enumerate(secs, 2):
+                _body(ws, r, j, sh[y].get(k), "0.0", band=r % 2 == 0)
+    ws.freeze_panes = "B5"
+    _widths(ws, first=30, n=8)
+
+
 LINK = Font(name="Arial", size=12, underline="single", color="0563C1")
 WARN = Font(name="Arial", size=12, bold=True, color="C00000")
 # sheet: (group, what it shows, source)
@@ -180,6 +215,7 @@ ABOUT = {
     "BE vs Prev BE-RE": ("Summary", "Current BE against the previous year's BE and RE", "Budget at a Glance"),
     "% of GDP": ("Summary", "The same items as a share of GDP", "Budget at a Glance"),
     "Deficit Financing": ("Summary", "How the fiscal deficit is funded: borrowing, small savings, cash", "Budget at a Glance"),
+    "GDP Series": ("Summary", "Nominal GDP on the Budget's figures and MoSPI's 2022-23 base, with sector shares", "Budget at a Glance, MoSPI"),
     "Debt Trend": ("Summary", "Central government debt as a share of GDP", "Budget at a Glance"),
     "Revenue": ("Revenue", "Tax by type, non-tax revenue, States' share and capital receipts", "Receipt Budget"),
     "Receipts Trend": ("Revenue", "Receipts, borrowing and deficits, one column per year", "Receipt Budget"),
@@ -283,6 +319,7 @@ def build_workbook(parsed: dict, col: str = "be_next", unit: str = "Rs crore (as
     add_comparison(wb, parsed, col, unit)
     add_vs_prev(wb, parsed, unit)
     add_gdp_share(wb, parsed)
+    add_gdp_series(wb)
     gdp = {y: [(p["items"].get("gdp") or {}).get(k) for k in excel_detail.C4] for y, p in parsed.items()}
     covers, failed = excel_detail.add_all(wb, details or {}, unit, gdp)
     before = list(wb.sheetnames)

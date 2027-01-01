@@ -18,7 +18,7 @@ Past years are taken from the "Archive" section of the site, so that BE, RE and 
 ## Pipeline
 `fetch -> parse -> metrics -> charts -> commentary -> docx`
 - **parse:** pdfplumber table extraction, plus per-year mapping configs, because layouts change from year to year. Excel files are used where the site provides them.
-- **metrics:** % of GDP, YoY growth, BE vs RE, and tax buoyancy (tax growth / nominal GDP growth).
+- **metrics:** % of GDP, YoY growth, BE vs RE, and tax buoyancy (tax growth / nominal GDP growth). GDP is MoSPI's 2022-23 base series by default (`nas.py`); the Budget's printed GDP is kept as the "budget" series.
 - **commentary:** Claude receives the structured metrics, speech excerpts and the user's market levels, and returns section text. Numbers in the prompt always come from parsed data, never from the model, and each section is checked against the tables.
 
 ## Market-impact logic

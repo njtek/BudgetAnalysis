@@ -17,10 +17,30 @@ def set_gdp(table: dict) -> None:
     _GDP_OVERRIDE.update({int(k): v for k, v in (table or {}).items()})
 
 
-def gdp_table() -> dict:
+SERIES = "new"  # "new": MoSPI 2022-23 base (see nas.py); "budget": the GDP each Budget prints (2011-12 base)
+
+
+def set_series(name: str) -> None:
+    global SERIES
+    if name not in ("new", "budget"):
+        raise ValueError(f"unknown GDP series {name!r}")
+    SERIES = name
+
+
+def budget_gdp_table() -> dict:
+    """Nominal GDP as the Budgets state it: bundled config, then the newest Budget's footnote per FY."""
     p = ROOT / "configs" / "gdp.json"
     base = {int(k): v for k, v in json.loads(p.read_text())["gdp"].items()} if p.exists() else {}
     return {**base, **_GDP_OVERRIDE}
+
+
+def gdp_table(series: str | None = None) -> dict:
+    """Nominal GDP per FY start year (Rs crore) on the chosen series. See nas.rebase for the "new" series."""
+    b = budget_gdp_table()
+    if (series or SERIES) == "budget":
+        return b
+    from . import nas
+    return nas.rebase(b)
 
 
 def _add_extras(out: dict, raw: Path) -> bool:

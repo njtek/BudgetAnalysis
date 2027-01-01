@@ -364,6 +364,7 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
         add_text(doc, secs["executive_summary"])
     # 1. fiscal math, then financing and bond market, revenue
     rm.fiscal(doc, year, parsed, by_year, detail, secs, extras)
+    rg.section(doc, year, parsed, detail)
     rev = AN.revenue(year, detail, details, speech)
     res = rm.financing(doc, year, parsed, detail, rev, extras, secs, bonds, market, details.get(year - 1), live)
     label, score = res if res else ("Unscored", 0)
@@ -438,6 +439,7 @@ def build(year: int, parsed: dict, commentary: dict, by_year: dict | None = None
 from . import report_extra as rx  # noqa: E402
 from . import report_market as rm  # noqa: E402
 from . import report_detail as rd  # noqa: E402  (late import: report_detail imports helpers above)
+from . import report_gdp as rg  # noqa: E402
 
 
 def apply_font(doc, name=design.FONT):

@@ -78,7 +78,7 @@ def test_all_three_files_carry_every_item_with_gdp_share():
     assert str(wb["Major Items % of GDP"]["B6"].value).startswith("=")
     doc = report.build(2026, parsed[2026], {"sections": {}}, parsed, detail=details[2026], details=details)
     t = next(t for t in doc.tables if len(t.rows) > 5 and t.rows[1].cells[0].text == "Pension" and "crore" in t.rows[0].cells[0].text)
-    assert len(t.rows) == len(want) + 2 and [c.text for c in t.rows[2].cells][1] == "5,94,585" and "1.51%" in [c.text for c in t.rows[2].cells]
+    assert len(t.rows) == len(want) + 2 and [c.text for c in t.rows[2].cells][1] == "5,94,585" and "1.56%" in [c.text for c in t.rows[2].cells]  # 2022-23 base GDP
     prs = slides.build(2026, parsed[2026], parsed, details[2026], details)
     s = next(s for s in prs.slides if any(x.name == "Major items, first half" for x in s.shapes))
     n = sum(len(x.table.rows) - 1 for x in s.shapes if x.has_table)

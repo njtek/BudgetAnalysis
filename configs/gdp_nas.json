@@ -1,0 +1,1225 @@
+{
+ "_note": "MoSPI National Accounts, base 2022-23 (back series to 2021-22, current series after). Rs crore, FY start year.",
+ "source": "MoSPI eSankhyiki API via njtek/india-open-data mospi-nas/",
+ "built_at": "2027-01-01T06:46:29+00:00",
+ "gdp": {
+  "1950": {
+   "nominal": 9997.0,
+   "real": 799980.0,
+   "stage": "Back series"
+  },
+  "1951": {
+   "nominal": 10630.0,
+   "real": 825149.0,
+   "stage": "Back series"
+  },
+  "1952": {
+   "nominal": 10430.0,
+   "real": 846249.0,
+   "stage": "Back series"
+  },
+  "1953": {
+   "nominal": 11353.0,
+   "real": 898471.0,
+   "stage": "Back series"
+  },
+  "1954": {
+   "nominal": 10743.0,
+   "real": 943344.0,
+   "stage": "Back series"
+  },
+  "1955": {
+   "nominal": 10938.0,
+   "real": 975922.0,
+   "stage": "Back series"
+  },
+  "1956": {
+   "nominal": 13030.0,
+   "real": 1030008.0,
+   "stage": "Back series"
+  },
+  "1957": {
+   "nominal": 13426.0,
+   "real": 1028398.0,
+   "stage": "Back series"
+  },
+  "1958": {
+   "nominal": 14962.0,
+   "real": 1103753.0,
+   "stage": "Back series"
+  },
+  "1959": {
+   "nominal": 15768.0,
+   "real": 1134250.0,
+   "stage": "Back series"
+  },
+  "1960": {
+   "nominal": 17268.0,
+   "real": 1190933.0,
+   "stage": "Back series"
+  },
+  "1961": {
+   "nominal": 18301.0,
+   "real": 1237639.0,
+   "stage": "Back series"
+  },
+  "1962": {
+   "nominal": 19676.0,
+   "real": 1277134.0,
+   "stage": "Back series"
+  },
+  "1963": {
+   "nominal": 22607.0,
+   "real": 1357443.0,
+   "stage": "Back series"
+  },
+  "1964": {
+   "nominal": 26366.0,
+   "real": 1458058.0,
+   "stage": "Back series"
+  },
+  "1965": {
+   "nominal": 27818.0,
+   "real": 1424268.0,
+   "stage": "Back series"
+  },
+  "1966": {
+   "nominal": 31478.0,
+   "real": 1418772.0,
+   "stage": "Back series"
+  },
+  "1967": {
+   "nominal": 36855.0,
+   "real": 1528422.0,
+   "stage": "Back series"
+  },
+  "1968": {
+   "nominal": 39037.0,
+   "real": 1583934.0,
+   "stage": "Back series"
+  },
+  "1969": {
+   "nominal": 42985.0,
+   "real": 1687633.0,
+   "stage": "Back series"
+  },
+  "1970": {
+   "nominal": 45924.0,
+   "real": 1775421.0,
+   "stage": "Back series"
+  },
+  "1971": {
+   "nominal": 49189.0,
+   "real": 1808073.0,
+   "stage": "Back series"
+  },
+  "1972": {
+   "nominal": 54228.0,
+   "real": 1796765.0,
+   "stage": "Back series"
+  },
+  "1973": {
+   "nominal": 65965.0,
+   "real": 1849022.0,
+   "stage": "Back series"
+  },
+  "1974": {
+   "nominal": 77891.0,
+   "real": 1871081.0,
+   "stage": "Back series"
+  },
+  "1975": {
+   "nominal": 83691.0,
+   "real": 2043135.0,
+   "stage": "Back series"
+  },
+  "1976": {
+   "nominal": 90189.0,
+   "real": 2079753.0,
+   "stage": "Back series"
+  },
+  "1977": {
+   "nominal": 102124.0,
+   "real": 2229244.0,
+   "stage": "Back series"
+  },
+  "1978": {
+   "nominal": 110685.0,
+   "real": 2358049.0,
+   "stage": "Back series"
+  },
+  "1979": {
+   "nominal": 121434.0,
+   "real": 2234261.0,
+   "stage": "Back series"
+  },
+  "1980": {
+   "nominal": 144481.0,
+   "real": 2381739.0,
+   "stage": "Back series"
+  },
+  "1981": {
+   "nominal": 169790.0,
+   "real": 2527626.0,
+   "stage": "Back series"
+  },
+  "1982": {
+   "nominal": 189934.0,
+   "real": 2619816.0,
+   "stage": "Back series"
+  },
+  "1983": {
+   "nominal": 221128.0,
+   "real": 2806198.0,
+   "stage": "Back series"
+  },
+  "1984": {
+   "nominal": 247720.0,
+   "real": 2912189.0,
+   "stage": "Back series"
+  },
+  "1985": {
+   "nominal": 279715.0,
+   "real": 3075123.0,
+   "stage": "Back series"
+  },
+  "1986": {
+   "nominal": 313063.0,
+   "real": 3226374.0,
+   "stage": "Back series"
+  },
+  "1987": {
+   "nominal": 355914.0,
+   "real": 3358562.0,
+   "stage": "Back series"
+  },
+  "1988": {
+   "nominal": 422103.0,
+   "real": 3676483.0,
+   "stage": "Back series"
+  },
+  "1989": {
+   "nominal": 484829.0,
+   "real": 3893042.0,
+   "stage": "Back series"
+  },
+  "1990": {
+   "nominal": 566362.0,
+   "real": 4111427.0,
+   "stage": "Back series"
+  },
+  "1991": {
+   "nominal": 650866.0,
+   "real": 4150180.0,
+   "stage": "Back series"
+  },
+  "1992": {
+   "nominal": 748226.0,
+   "real": 4379221.0,
+   "stage": "Back series"
+  },
+  "1993": {
+   "nominal": 860362.0,
+   "real": 4574766.0,
+   "stage": "Back series"
+  },
+  "1994": {
+   "nominal": 1009592.0,
+   "real": 4883146.0,
+   "stage": "Back series"
+  },
+  "1995": {
+   "nominal": 1184691.0,
+   "real": 5257345.0,
+   "stage": "Back series"
+  },
+  "1996": {
+   "nominal": 1369982.0,
+   "real": 5647359.0,
+   "stage": "Back series"
+  },
+  "1997": {
+   "nominal": 1517313.0,
+   "real": 5871660.0,
+   "stage": "Back series"
+  },
+  "1998": {
+   "nominal": 1739470.0,
+   "real": 6225680.0,
+   "stage": "Back series"
+  },
+  "1999": {
+   "nominal": 1952640.0,
+   "real": 6792773.0,
+   "stage": "Back series"
+  },
+  "2000": {
+   "nominal": 2101475.0,
+   "real": 7047223.0,
+   "stage": "Back series"
+  },
+  "2001": {
+   "nominal": 2272767.0,
+   "real": 7374875.0,
+   "stage": "Back series"
+  },
+  "2002": {
+   "nominal": 2446713.0,
+   "real": 7653710.0,
+   "stage": "Back series"
+  },
+  "2003": {
+   "nominal": 2741112.0,
+   "real": 8252776.0,
+   "stage": "Back series"
+  },
+  "2004": {
+   "nominal": 3129805.0,
+   "real": 8929214.0,
+   "stage": "Back series"
+  },
+  "2005": {
+   "nominal": 3566241.0,
+   "real": 9626796.0,
+   "stage": "Back series"
+  },
+  "2006": {
+   "nominal": 4176762.0,
+   "real": 10402976.0,
+   "stage": "Back series"
+  },
+  "2007": {
+   "nominal": 4809524.0,
+   "real": 11208925.0,
+   "stage": "Back series"
+  },
+  "2008": {
+   "nominal": 5403282.0,
+   "real": 11512231.0,
+   "stage": "Back series"
+  },
+  "2009": {
+   "nominal": 6238172.0,
+   "real": 12453826.0,
+   "stage": "Back series"
+  },
+  "2010": {
+   "nominal": 7487925.0,
+   "real": 13530254.0,
+   "stage": "Back series"
+  },
+  "2011": {
+   "nominal": 8568550.0,
+   "real": 14240172.0,
+   "stage": "Back series"
+  },
+  "2012": {
+   "nominal": 9775252.0,
+   "real": 15101065.0,
+   "stage": "Back series"
+  },
+  "2013": {
+   "nominal": 10930929.0,
+   "real": 16138889.0,
+   "stage": "Back series"
+  },
+  "2014": {
+   "nominal": 12120834.0,
+   "real": 17157381.0,
+   "stage": "Back series"
+  },
+  "2015": {
+   "nominal": 13431670.0,
+   "real": 18111400.0,
+   "stage": "Back series"
+  },
+  "2016": {
+   "nominal": 14954112.0,
+   "real": 19354283.0,
+   "stage": "Back series"
+  },
+  "2017": {
+   "nominal": 16497454.0,
+   "real": 20420705.0,
+   "stage": "Back series"
+  },
+  "2018": {
+   "nominal": 17816699.0,
+   "real": 21285404.0,
+   "stage": "Back series"
+  },
+  "2019": {
+   "nominal": 18979443.0,
+   "real": 22071268.0,
+   "stage": "Back series"
+  },
+  "2020": {
+   "nominal": 19064366.0,
+   "real": 21158675.0,
+   "stage": "Back series"
+  },
+  "2021": {
+   "nominal": 22778205.0,
+   "real": 23668919.0,
+   "stage": "Back series"
+  },
+  "2022": {
+   "nominal": 26177001.0,
+   "real": 26177001.0,
+   "stage": "Final Estimates"
+  },
+  "2023": {
+   "nominal": 29073287.0,
+   "real": 28094358.0,
+   "stage": "Final Estimates"
+  },
+  "2024": {
+   "nominal": 31798524.0,
+   "real": 30115428.0,
+   "stage": "First Revised Estimates"
+  },
+  "2025": {
+   "nominal": 34536796.0,
+   "real": 32470100.0,
+   "stage": "Provisional Estimates"
+  }
+ },
+ "gva": {
+  "1950": {
+   "Agriculture": 5433.0,
+   "Mining": 82.0,
+   "Manufacturing": 1190.0,
+   "Utilities": 31.0,
+   "Construction": 284.0,
+   "Trade, hotels, transport and communication": 563.0,
+   "Finance, real estate and professional services": 1923.0,
+   "Public administration and other services": 920.0,
+   "Total": 9558.0
+  },
+  "1951": {
+   "Agriculture": 5610.0,
+   "Mining": 92.0,
+   "Manufacturing": 1321.0,
+   "Utilities": 38.0,
+   "Construction": 325.0,
+   "Trade, hotels, transport and communication": 613.0,
+   "Finance, real estate and professional services": 2063.0,
+   "Public administration and other services": 960.0,
+   "Total": 10091.0
+  },
+  "1952": {
+   "Agriculture": 5465.0,
+   "Mining": 94.0,
+   "Manufacturing": 1243.0,
+   "Utilities": 39.0,
+   "Construction": 302.0,
+   "Trade, hotels, transport and communication": 615.0,
+   "Finance, real estate and professional services": 2194.0,
+   "Public administration and other services": 993.0,
+   "Total": 9952.0
+  },
+  "1953": {
+   "Agriculture": 6021.0,
+   "Mining": 96.0,
+   "Manufacturing": 1402.0,
+   "Utilities": 42.0,
+   "Construction": 303.0,
+   "Trade, hotels, transport and communication": 652.0,
+   "Finance, real estate and professional services": 2361.0,
+   "Public administration and other services": 1035.0,
+   "Total": 10836.0
+  },
+  "1954": {
+   "Agriculture": 5122.0,
+   "Mining": 100.0,
+   "Manufacturing": 1454.0,
+   "Utilities": 46.0,
+   "Construction": 336.0,
+   "Trade, hotels, transport and communication": 671.0,
+   "Finance, real estate and professional services": 2533.0,
+   "Public administration and other services": 1062.0,
+   "Total": 10179.0
+  },
+  "1955": {
+   "Agriculture": 4966.0,
+   "Mining": 102.0,
+   "Manufacturing": 1494.0,
+   "Utilities": 53.0,
+   "Construction": 419.0,
+   "Trade, hotels, transport and communication": 699.0,
+   "Finance, real estate and professional services": 2713.0,
+   "Public administration and other services": 1129.0,
+   "Total": 10343.0
+  },
+  "1956": {
+   "Agriculture": 6310.0,
+   "Mining": 124.0,
+   "Manufacturing": 1779.0,
+   "Utilities": 63.0,
+   "Construction": 473.0,
+   "Trade, hotels, transport and communication": 804.0,
+   "Finance, real estate and professional services": 2925.0,
+   "Public administration and other services": 1187.0,
+   "Total": 12348.0
+  },
+  "1957": {
+   "Agriculture": 6179.0,
+   "Mining": 144.0,
+   "Manufacturing": 1895.0,
+   "Utilities": 76.0,
+   "Construction": 435.0,
+   "Trade, hotels, transport and communication": 898.0,
+   "Finance, real estate and professional services": 3131.0,
+   "Public administration and other services": 1250.0,
+   "Total": 12624.0
+  },
+  "1958": {
+   "Agriculture": 7169.0,
+   "Mining": 154.0,
+   "Manufacturing": 2023.0,
+   "Utilities": 89.0,
+   "Construction": 502.0,
+   "Trade, hotels, transport and communication": 982.0,
+   "Finance, real estate and professional services": 3352.0,
+   "Public administration and other services": 1328.0,
+   "Total": 14121.0
+  },
+  "1959": {
+   "Agriculture": 7202.0,
+   "Mining": 164.0,
+   "Manufacturing": 2265.0,
+   "Utilities": 106.0,
+   "Construction": 559.0,
+   "Trade, hotels, transport and communication": 1052.0,
+   "Finance, real estate and professional services": 3596.0,
+   "Public administration and other services": 1464.0,
+   "Total": 14832.0
+  },
+  "1960": {
+   "Agriculture": 7582.0,
+   "Mining": 195.0,
+   "Manufacturing": 2638.0,
+   "Utilities": 121.0,
+   "Construction": 723.0,
+   "Trade, hotels, transport and communication": 1154.0,
+   "Finance, real estate and professional services": 3867.0,
+   "Public administration and other services": 1654.0,
+   "Total": 16237.0
+  },
+  "1961": {
+   "Agriculture": 7853.0,
+   "Mining": 206.0,
+   "Manufacturing": 2909.0,
+   "Utilities": 136.0,
+   "Construction": 759.0,
+   "Trade, hotels, transport and communication": 1253.0,
+   "Finance, real estate and professional services": 3930.0,
+   "Public administration and other services": 1791.0,
+   "Total": 17135.0
+  },
+  "1962": {
+   "Agriculture": 8018.0,
+   "Mining": 246.0,
+   "Manufacturing": 3230.0,
+   "Utilities": 160.0,
+   "Construction": 799.0,
+   "Trade, hotels, transport and communication": 1380.0,
+   "Finance, real estate and professional services": 4490.0,
+   "Public administration and other services": 1951.0,
+   "Total": 18322.0
+  },
+  "1963": {
+   "Agriculture": 9436.0,
+   "Mining": 267.0,
+   "Manufacturing": 3684.0,
+   "Utilities": 189.0,
+   "Construction": 915.0,
+   "Trade, hotels, transport and communication": 1537.0,
+   "Finance, real estate and professional services": 4853.0,
+   "Public administration and other services": 2166.0,
+   "Total": 20939.0
+  },
+  "1964": {
+   "Agriculture": 11529.0,
+   "Mining": 281.0,
+   "Manufacturing": 4051.0,
+   "Utilities": 225.0,
+   "Construction": 1085.0,
+   "Trade, hotels, transport and communication": 1778.0,
+   "Finance, real estate and professional services": 5250.0,
+   "Public administration and other services": 2457.0,
+   "Total": 24462.0
+  },
+  "1965": {
+   "Agriculture": 11497.0,
+   "Mining": 325.0,
+   "Manufacturing": 4318.0,
+   "Utilities": 255.0,
+   "Construction": 1247.0,
+   "Trade, hotels, transport and communication": 1929.0,
+   "Finance, real estate and professional services": 5644.0,
+   "Public administration and other services": 2732.0,
+   "Total": 25614.0
+  },
+  "1966": {
+   "Agriculture": 13374.0,
+   "Mining": 353.0,
+   "Manufacturing": 4723.0,
+   "Utilities": 320.0,
+   "Construction": 1470.0,
+   "Trade, hotels, transport and communication": 2226.0,
+   "Finance, real estate and professional services": 6036.0,
+   "Public administration and other services": 3056.0,
+   "Total": 29155.0
+  },
+  "1967": {
+   "Agriculture": 16737.0,
+   "Mining": 411.0,
+   "Manufacturing": 5047.0,
+   "Utilities": 370.0,
+   "Construction": 1720.0,
+   "Trade, hotels, transport and communication": 2532.0,
+   "Finance, real estate and professional services": 6600.0,
+   "Public administration and other services": 3425.0,
+   "Total": 34262.0
+  },
+  "1968": {
+   "Agriculture": 17252.0,
+   "Mining": 439.0,
+   "Manufacturing": 5461.0,
+   "Utilities": 441.0,
+   "Construction": 1865.0,
+   "Trade, hotels, transport and communication": 2732.0,
+   "Finance, real estate and professional services": 7051.0,
+   "Public administration and other services": 3692.0,
+   "Total": 36131.0
+  },
+  "1969": {
+   "Agriculture": 18869.0,
+   "Mining": 488.0,
+   "Manufacturing": 6290.0,
+   "Utilities": 524.0,
+   "Construction": 2082.0,
+   "Trade, hotels, transport and communication": 2948.0,
+   "Finance, real estate and professional services": 7539.0,
+   "Public administration and other services": 4028.0,
+   "Total": 39734.0
+  },
+  "1970": {
+   "Agriculture": 19455.0,
+   "Mining": 511.0,
+   "Manufacturing": 6865.0,
+   "Utilities": 594.0,
+   "Construction": 2203.0,
+   "Trade, hotels, transport and communication": 3240.0,
+   "Finance, real estate and professional services": 8146.0,
+   "Public administration and other services": 4437.0,
+   "Total": 42268.0
+  },
+  "1971": {
+   "Agriculture": 19874.0,
+   "Mining": 535.0,
+   "Manufacturing": 7617.0,
+   "Utilities": 648.0,
+   "Construction": 2423.0,
+   "Trade, hotels, transport and communication": 3511.0,
+   "Finance, real estate and professional services": 8879.0,
+   "Public administration and other services": 4918.0,
+   "Total": 44972.0
+  },
+  "1972": {
+   "Agriculture": 21859.0,
+   "Mining": 577.0,
+   "Manufacturing": 8463.0,
+   "Utilities": 701.0,
+   "Construction": 2641.0,
+   "Trade, hotels, transport and communication": 3868.0,
+   "Finance, real estate and professional services": 9666.0,
+   "Public administration and other services": 5383.0,
+   "Total": 49469.0
+  },
+  "1973": {
+   "Agriculture": 28806.0,
+   "Mining": 659.0,
+   "Manufacturing": 10241.0,
+   "Utilities": 757.0,
+   "Construction": 2722.0,
+   "Trade, hotels, transport and communication": 4571.0,
+   "Finance, real estate and professional services": 10646.0,
+   "Public administration and other services": 6050.0,
+   "Total": 60626.0
+  },
+  "1974": {
+   "Agriculture": 31558.0,
+   "Mining": 940.0,
+   "Manufacturing": 13161.0,
+   "Utilities": 974.0,
+   "Construction": 2981.0,
+   "Trade, hotels, transport and communication": 5993.0,
+   "Finance, real estate and professional services": 11822.0,
+   "Public administration and other services": 7607.0,
+   "Total": 71361.0
+  },
+  "1975": {
+   "Agriculture": 31279.0,
+   "Mining": 1196.0,
+   "Manufacturing": 13690.0,
+   "Utilities": 1191.0,
+   "Construction": 3725.0,
+   "Trade, hotels, transport and communication": 6790.0,
+   "Finance, real estate and professional services": 13149.0,
+   "Public administration and other services": 8562.0,
+   "Total": 75791.0
+  },
+  "1976": {
+   "Agriculture": 31956.0,
+   "Mining": 1368.0,
+   "Manufacturing": 15148.0,
+   "Utilities": 1579.0,
+   "Construction": 4408.0,
+   "Trade, hotels, transport and communication": 7464.0,
+   "Finance, real estate and professional services": 14469.0,
+   "Public administration and other services": 9402.0,
+   "Total": 81470.0
+  },
+  "1977": {
+   "Agriculture": 37836.0,
+   "Mining": 1512.0,
+   "Manufacturing": 16967.0,
+   "Utilities": 1804.0,
+   "Construction": 5120.0,
+   "Trade, hotels, transport and communication": 8352.0,
+   "Finance, real estate and professional services": 15742.0,
+   "Public administration and other services": 10215.0,
+   "Total": 92982.0
+  },
+  "1978": {
+   "Agriculture": 38885.0,
+   "Mining": 1644.0,
+   "Manufacturing": 19539.0,
+   "Utilities": 2154.0,
+   "Construction": 5255.0,
+   "Trade, hotels, transport and communication": 9250.0,
+   "Finance, real estate and professional services": 16964.0,
+   "Public administration and other services": 11241.0,
+   "Total": 99932.0
+  },
+  "1979": {
+   "Agriculture": 40227.0,
+   "Mining": 2052.0,
+   "Manufacturing": 22374.0,
+   "Utilities": 2490.0,
+   "Construction": 5303.0,
+   "Trade, hotels, transport and communication": 10590.0,
+   "Finance, real estate and professional services": 18452.0,
+   "Public administration and other services": 12593.0,
+   "Total": 109046.0
+  },
+  "1980": {
+   "Agriculture": 50597.0,
+   "Mining": 2558.0,
+   "Manufacturing": 24989.0,
+   "Utilities": 2879.0,
+   "Construction": 6900.0,
+   "Trade, hotels, transport and communication": 12302.0,
+   "Finance, real estate and professional services": 20223.0,
+   "Public administration and other services": 14447.0,
+   "Total": 130320.0
+  },
+  "1981": {
+   "Agriculture": 57030.0,
+   "Mining": 4560.0,
+   "Manufacturing": 29390.0,
+   "Utilities": 3344.0,
+   "Construction": 7883.0,
+   "Trade, hotels, transport and communication": 15110.0,
+   "Finance, real estate and professional services": 23570.0,
+   "Public administration and other services": 16443.0,
+   "Total": 152582.0
+  },
+  "1982": {
+   "Agriculture": 61487.0,
+   "Mining": 5628.0,
+   "Manufacturing": 32089.0,
+   "Utilities": 3954.0,
+   "Construction": 8938.0,
+   "Trade, hotels, transport and communication": 17412.0,
+   "Finance, real estate and professional services": 27002.0,
+   "Public administration and other services": 19166.0,
+   "Total": 170459.0
+  },
+  "1983": {
+   "Agriculture": 73377.0,
+   "Mining": 6305.0,
+   "Manufacturing": 38044.0,
+   "Utilities": 4671.0,
+   "Construction": 10276.0,
+   "Trade, hotels, transport and communication": 20264.0,
+   "Finance, real estate and professional services": 31079.0,
+   "Public administration and other services": 21878.0,
+   "Total": 199384.0
+  },
+  "1984": {
+   "Agriculture": 79126.0,
+   "Mining": 7093.0,
+   "Manufacturing": 42738.0,
+   "Utilities": 5647.0,
+   "Construction": 12056.0,
+   "Trade, hotels, transport and communication": 23250.0,
+   "Finance, real estate and professional services": 35657.0,
+   "Public administration and other services": 25235.0,
+   "Total": 223914.0
+  },
+  "1985": {
+   "Agriculture": 84798.0,
+   "Mining": 7585.0,
+   "Manufacturing": 47384.0,
+   "Utilities": 6822.0,
+   "Construction": 14070.0,
+   "Trade, hotels, transport and communication": 27185.0,
+   "Finance, real estate and professional services": 40891.0,
+   "Public administration and other services": 28617.0,
+   "Total": 250203.0
+  },
+  "1986": {
+   "Agriculture": 91016.0,
+   "Mining": 8843.0,
+   "Manufacturing": 52383.0,
+   "Utilities": 7759.0,
+   "Construction": 16190.0,
+   "Trade, hotels, transport and communication": 30951.0,
+   "Finance, real estate and professional services": 46935.0,
+   "Public administration and other services": 33051.0,
+   "Total": 278971.0
+  },
+  "1987": {
+   "Agriculture": 101250.0,
+   "Mining": 9262.0,
+   "Manufacturing": 59496.0,
+   "Utilities": 8709.0,
+   "Construction": 19194.0,
+   "Trade, hotels, transport and communication": 35671.0,
+   "Finance, real estate and professional services": 53610.0,
+   "Public administration and other services": 38484.0,
+   "Total": 316250.0
+  },
+  "1988": {
+   "Agriculture": 125043.0,
+   "Mining": 12111.0,
+   "Manufacturing": 70124.0,
+   "Utilities": 10130.0,
+   "Construction": 22380.0,
+   "Trade, hotels, transport and communication": 42116.0,
+   "Finance, real estate and professional services": 62012.0,
+   "Public administration and other services": 44661.0,
+   "Total": 377418.0
+  },
+  "1989": {
+   "Agriculture": 138193.0,
+   "Mining": 13365.0,
+   "Manufacturing": 84572.0,
+   "Utilities": 12118.0,
+   "Construction": 25971.0,
+   "Trade, hotels, transport and communication": 49263.0,
+   "Finance, real estate and professional services": 72315.0,
+   "Public administration and other services": 51265.0,
+   "Total": 434793.0
+  },
+  "1990": {
+   "Agriculture": 161269.0,
+   "Mining": 15138.0,
+   "Manufacturing": 96989.0,
+   "Utilities": 14562.0,
+   "Construction": 31545.0,
+   "Trade, hotels, transport and communication": 57756.0,
+   "Finance, real estate and professional services": 84093.0,
+   "Public administration and other services": 58935.0,
+   "Total": 506481.0
+  },
+  "1991": {
+   "Agriculture": 188396.0,
+   "Mining": 16591.0,
+   "Manufacturing": 105304.0,
+   "Utilities": 17830.0,
+   "Construction": 35455.0,
+   "Trade, hotels, transport and communication": 66816.0,
+   "Finance, real estate and professional services": 100500.0,
+   "Public administration and other services": 68444.0,
+   "Total": 584303.0
+  },
+  "1992": {
+   "Agriculture": 211285.0,
+   "Mining": 19132.0,
+   "Manufacturing": 121997.0,
+   "Utilities": 22517.0,
+   "Construction": 40453.0,
+   "Trade, hotels, transport and communication": 79075.0,
+   "Finance, real estate and professional services": 112949.0,
+   "Public administration and other services": 79465.0,
+   "Total": 670202.0
+  },
+  "1993": {
+   "Agriculture": 245082.0,
+   "Mining": 22254.0,
+   "Manufacturing": 141416.0,
+   "Utilities": 26543.0,
+   "Construction": 44688.0,
+   "Trade, hotels, transport and communication": 93646.0,
+   "Finance, real estate and professional services": 134129.0,
+   "Public administration and other services": 89279.0,
+   "Total": 778998.0
+  },
+  "1994": {
+   "Agriculture": 282215.0,
+   "Mining": 25099.0,
+   "Manufacturing": 174729.0,
+   "Utilities": 33302.0,
+   "Construction": 51354.0,
+   "Trade, hotels, transport and communication": 111671.0,
+   "Finance, real estate and professional services": 149858.0,
+   "Public administration and other services": 99472.0,
+   "Total": 909877.0
+  },
+  "1995": {
+   "Agriculture": 306867.0,
+   "Mining": 27988.0,
+   "Manufacturing": 218471.0,
+   "Utilities": 38801.0,
+   "Construction": 60407.0,
+   "Trade, hotels, transport and communication": 133293.0,
+   "Finance, real estate and professional services": 175940.0,
+   "Public administration and other services": 117404.0,
+   "Total": 1065303.0
+  },
+  "1996": {
+   "Agriculture": 368972.0,
+   "Mining": 30681.0,
+   "Manufacturing": 248950.0,
+   "Utilities": 41875.0,
+   "Construction": 68765.0,
+   "Trade, hotels, transport and communication": 157594.0,
+   "Finance, real estate and professional services": 194572.0,
+   "Public administration and other services": 138501.0,
+   "Total": 1239779.0
+  },
+  "1997": {
+   "Agriculture": 391543.0,
+   "Mining": 37010.0,
+   "Manufacturing": 258915.0,
+   "Utilities": 49233.0,
+   "Construction": 85411.0,
+   "Trade, hotels, transport and communication": 181375.0,
+   "Finance, real estate and professional services": 220516.0,
+   "Public administration and other services": 161351.0,
+   "Total": 1378657.0
+  },
+  "1998": {
+   "Agriculture": 449678.0,
+   "Mining": 39514.0,
+   "Manufacturing": 282581.0,
+   "Utilities": 60919.0,
+   "Construction": 101111.0,
+   "Trade, hotels, transport and communication": 208240.0,
+   "Finance, real estate and professional services": 258064.0,
+   "Public administration and other services": 198445.0,
+   "Total": 1589250.0
+  },
+  "1999": {
+   "Agriculture": 475713.0,
+   "Mining": 45719.0,
+   "Manufacturing": 306150.0,
+   "Utilities": 58972.0,
+   "Construction": 116169.0,
+   "Trade, hotels, transport and communication": 232896.0,
+   "Finance, real estate and professional services": 320703.0,
+   "Public administration and other services": 229612.0,
+   "Total": 1769691.0
+  },
+  "2000": {
+   "Agriculture": 481256.0,
+   "Mining": 50259.0,
+   "Manufacturing": 345699.0,
+   "Utilities": 61004.0,
+   "Construction": 127534.0,
+   "Trade, hotels, transport and communication": 257675.0,
+   "Finance, real estate and professional services": 353320.0,
+   "Public administration and other services": 247267.0,
+   "Total": 1905439.0
+  },
+  "2001": {
+   "Agriculture": 520972.0,
+   "Mining": 52655.0,
+   "Manufacturing": 359468.0,
+   "Utilities": 62986.0,
+   "Construction": 137632.0,
+   "Trade, hotels, transport and communication": 285626.0,
+   "Finance, real estate and professional services": 399773.0,
+   "Public administration and other services": 266710.0,
+   "Total": 2071644.0
+  },
+  "2002": {
+   "Agriculture": 506825.0,
+   "Mining": 69011.0,
+   "Manufacturing": 393370.0,
+   "Utilities": 72239.0,
+   "Construction": 154123.0,
+   "Trade, hotels, transport and communication": 315268.0,
+   "Finance, real estate and professional services": 445210.0,
+   "Public administration and other services": 285866.0,
+   "Total": 2232216.0
+  },
+  "2003": {
+   "Agriculture": 569084.0,
+   "Mining": 70259.0,
+   "Manufacturing": 441514.0,
+   "Utilities": 75117.0,
+   "Construction": 179112.0,
+   "Trade, hotels, transport and communication": 363211.0,
+   "Finance, real estate and professional services": 497156.0,
+   "Public administration and other services": 309444.0,
+   "Total": 2500740.0
+  },
+  "2004": {
+   "Agriculture": 590774.0,
+   "Mining": 93168.0,
+   "Manufacturing": 511528.0,
+   "Utilities": 79442.0,
+   "Construction": 243433.0,
+   "Trade, hotels, transport and communication": 423141.0,
+   "Finance, real estate and professional services": 544986.0,
+   "Public administration and other services": 345359.0,
+   "Total": 2829923.0
+  },
+  "2005": {
+   "Agriculture": 666076.0,
+   "Mining": 109836.0,
+   "Manufacturing": 588465.0,
+   "Utilities": 85558.0,
+   "Construction": 284499.0,
+   "Trade, hotels, transport and communication": 488477.0,
+   "Finance, real estate and professional services": 629453.0,
+   "Public administration and other services": 389567.0,
+   "Total": 3241715.0
+  },
+  "2006": {
+   "Agriculture": 744333.0,
+   "Mining": 128186.0,
+   "Manufacturing": 746745.0,
+   "Utilities": 95587.0,
+   "Construction": 340571.0,
+   "Trade, hotels, transport and communication": 571479.0,
+   "Finance, real estate and professional services": 745374.0,
+   "Public administration and other services": 431525.0,
+   "Total": 3804895.0
+  },
+  "2007": {
+   "Agriculture": 853980.0,
+   "Mining": 148270.0,
+   "Manufacturing": 837965.0,
+   "Utilities": 108544.0,
+   "Construction": 412255.0,
+   "Trade, hotels, transport and communication": 644859.0,
+   "Finance, real estate and professional services": 874844.0,
+   "Public administration and other services": 495063.0,
+   "Total": 4375199.0
+  },
+  "2008": {
+   "Agriculture": 963620.0,
+   "Mining": 162929.0,
+   "Manufacturing": 956344.0,
+   "Utilities": 111251.0,
+   "Construction": 477990.0,
+   "Trade, hotels, transport and communication": 724590.0,
+   "Finance, real estate and professional services": 1034071.0,
+   "Public administration and other services": 612638.0,
+   "Total": 5040367.0
+  },
+  "2009": {
+   "Agriculture": 1109463.0,
+   "Mining": 192045.0,
+   "Manufacturing": 1107054.0,
+   "Utilities": 144430.0,
+   "Construction": 529577.0,
+   "Trade, hotels, transport and communication": 811347.0,
+   "Finance, real estate and professional services": 1166227.0,
+   "Public administration and other services": 770670.0,
+   "Total": 5821895.0
+  },
+  "2010": {
+   "Agriculture": 1352872.0,
+   "Mining": 249720.0,
+   "Manufacturing": 1318758.0,
+   "Utilities": 165534.0,
+   "Construction": 602993.0,
+   "Trade, hotels, transport and communication": 950228.0,
+   "Finance, real estate and professional services": 1383363.0,
+   "Public administration and other services": 890193.0,
+   "Total": 6902265.0
+  },
+  "2011": {
+   "Agriculture": 1563173.0,
+   "Mining": 259391.0,
+   "Manufacturing": 1430171.0,
+   "Utilities": 191337.0,
+   "Construction": 740774.0,
+   "Trade, hotels, transport and communication": 1126249.0,
+   "Finance, real estate and professional services": 1576138.0,
+   "Public administration and other services": 1012103.0,
+   "Total": 7899335.0
+  },
+  "2012": {
+   "Agriculture": 1758166.0,
+   "Mining": 286841.0,
+   "Manufacturing": 1597678.0,
+   "Utilities": 220416.0,
+   "Construction": 810207.0,
+   "Trade, hotels, transport and communication": 1321066.0,
+   "Finance, real estate and professional services": 1844886.0,
+   "Public administration and other services": 1146070.0,
+   "Total": 8985329.0
+  },
+  "2013": {
+   "Agriculture": 2005247.0,
+   "Mining": 300740.0,
+   "Manufacturing": 1681951.0,
+   "Utilities": 265118.0,
+   "Construction": 883909.0,
+   "Trade, hotels, transport and communication": 1480113.0,
+   "Finance, real estate and professional services": 2121599.0,
+   "Public administration and other services": 1275635.0,
+   "Total": 10014312.0
+  },
+  "2014": {
+   "Agriculture": 2179552.0,
+   "Mining": 313720.0,
+   "Manufacturing": 1853699.0,
+   "Utilities": 284121.0,
+   "Construction": 930523.0,
+   "Trade, hotels, transport and communication": 1664647.0,
+   "Finance, real estate and professional services": 2428011.0,
+   "Public administration and other services": 1454363.0,
+   "Total": 11108636.0
+  },
+  "2015": {
+   "Agriculture": 2325088.0,
+   "Mining": 307791.0,
+   "Manufacturing": 2128735.0,
+   "Utilities": 343404.0,
+   "Construction": 937957.0,
+   "Trade, hotels, transport and communication": 1823064.0,
+   "Finance, real estate and professional services": 2745932.0,
+   "Public administration and other services": 1577180.0,
+   "Total": 12189152.0
+  },
+  "2016": {
+   "Agriculture": 2605964.0,
+   "Mining": 341917.0,
+   "Manufacturing": 2336657.0,
+   "Utilities": 356052.0,
+   "Construction": 1067423.0,
+   "Trade, hotels, transport and communication": 1981385.0,
+   "Finance, real estate and professional services": 3011444.0,
+   "Public administration and other services": 1784017.0,
+   "Total": 13484859.0
+  },
+  "2017": {
+   "Agriculture": 2897263.0,
+   "Mining": 345663.0,
+   "Manufacturing": 2564026.0,
+   "Utilities": 429917.0,
+   "Construction": 1171130.0,
+   "Trade, hotels, transport and communication": 2184360.0,
+   "Finance, real estate and professional services": 3271852.0,
+   "Public administration and other services": 2008479.0,
+   "Total": 14872689.0
+  },
+  "2018": {
+   "Agriculture": 3074819.0,
+   "Mining": 379060.0,
+   "Manufacturing": 2805400.0,
+   "Utilities": 448661.0,
+   "Construction": 1318945.0,
+   "Trade, hotels, transport and communication": 2343700.0,
+   "Finance, real estate and professional services": 3490246.0,
+   "Public administration and other services": 2191454.0,
+   "Total": 16052285.0
+  },
+  "2019": {
+   "Agriculture": 3404525.0,
+   "Mining": 352998.0,
+   "Manufacturing": 2676213.0,
+   "Utilities": 496065.0,
+   "Construction": 1362748.0,
+   "Trade, hotels, transport and communication": 2542471.0,
+   "Finance, real estate and professional services": 3912534.0,
+   "Public administration and other services": 2462817.0,
+   "Total": 17210373.0
+  },
+  "2020": {
+   "Agriculture": 3733233.0,
+   "Mining": 326530.0,
+   "Manufacturing": 2744760.0,
+   "Utilities": 496923.0,
+   "Construction": 1330710.0,
+   "Trade, hotels, transport and communication": 2109907.0,
+   "Finance, real estate and professional services": 4151221.0,
+   "Public administration and other services": 2453306.0,
+   "Total": 17346591.0
+  },
+  "2021": {
+   "Agriculture": 4125156.0,
+   "Mining": 442866.0,
+   "Manufacturing": 3294663.0,
+   "Utilities": 557673.0,
+   "Construction": 1770538.0,
+   "Trade, hotels, transport and communication": 2618469.0,
+   "Finance, real estate and professional services": 5172694.0,
+   "Public administration and other services": 2733836.0,
+   "Total": 20715894.0
+  },
+  "2022": {
+   "Agriculture": 4744554.0,
+   "Mining": 506017.0,
+   "Manufacturing": 3482848.0,
+   "Utilities": 590956.0,
+   "Construction": 2112811.0,
+   "Total": 23823136.0,
+   "Trade, hotels, transport and communication": 3264481.0,
+   "Finance, real estate and professional services": 6045177.0,
+   "Public administration and other services": 3076292.0
+  },
+  "2023": {
+   "Agriculture": 5105553.0,
+   "Mining": 538030.0,
+   "Manufacturing": 3859133.0,
+   "Utilities": 732148.0,
+   "Construction": 2277370.0,
+   "Trade, hotels, transport and communication": 3714601.0,
+   "Finance, real estate and professional services": 6729875.0,
+   "Public administration and other services": 3448771.0,
+   "Total": 26405480.0
+  },
+  "2024": {
+   "Agriculture": 5576710.0,
+   "Mining": 572560.0,
+   "Manufacturing": 4184702.0,
+   "Utilities": 804842.0,
+   "Construction": 2452444.0,
+   "Trade, hotels, transport and communication": 3996393.0,
+   "Finance, real estate and professional services": 7498888.0,
+   "Public administration and other services": 3759144.0,
+   "Total": 28845683.0
+  },
+  "2025": {
+   "Agriculture": 5713629.0,
+   "Mining": 594023.0,
+   "Manufacturing": 4670561.0,
+   "Utilities": 819870.0,
+   "Construction": 2632585.0,
+   "Trade, hotels, transport and communication": 4491053.0,
+   "Finance, real estate and professional services": 8336609.0,
+   "Public administration and other services": 4136361.0,
+   "Total": 31394691.0
+  }
+ }
+}
