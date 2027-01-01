@@ -84,8 +84,9 @@ def run(year: int, compare_years: list[int], api_key: str | None, market: dict |
         model: str = commentary.DEFAULT_MODEL, data: Path | None = None,
         uploads: dict | None = None, client=None, speech_text: str | None = None,
         provider: str = "anthropic", base_url: str = "", store=None, max_tokens: int | None = None,
-        use_tools: bool = True, search_keys: dict | None = None, live: bool = True) -> dict:
+        use_tools: bool = True, search_keys: dict | None = None, live: bool = True, gdp_series: str = "new") -> dict:
     data = data or ROOT / "data"
+    detail.set_series(gdp_series)  # "new": MoSPI 2022-23 base; "budget": GDP as each Budget prints it
     by_year, skipped = {}, []
     latest = fetch.budget_year()
     if store:  # data saved by the yearly auto-fetch job (parsed JSON incl. detail, speech text)

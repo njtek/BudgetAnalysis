@@ -1,0 +1,16 @@
+{
+ "_note": "MoSPI press note on the new GDP series, 27 Feb 2026, Annexure-I: GVA at current basic prices by industry, 2011-12 base (old) vs 2022-23 base (new, Feb 2026 release). Rs crore, FY start year. MoSPI updated the new series on 31 Aug 2026; the later levels are in gdp_nas.json.",
+ "source": "https://www.mospi.gov.in/uploads/latestReleases/latest_release_1772189865181_f040336d-bc57-4aed-b80f-586d9ccb279e_Press_Note_on_New_Series_of_GDP_Estimates_with_Base_Year_2022-23_27022026.pdf",
+ "rows": {
+  "Agriculture": {"2022": [4449332, 4756194], "2023": [4877867, 5117555], "2024": [5385291, 5589683]},
+  "Mining": {"2022": [510682, 506017], "2023": [532343, 538030], "2024": [540788, 572560]},
+  "Manufacturing": {"2022": [3534867, 3482190], "2023": [3921596, 3858583], "2024": [4169419, 4179232]},
+  "Utilities": {"2022": [609068, 589857], "2023": [766435, 732200], "2024": [806974, 805619]},
+  "Construction": {"2022": [2171401, 2109100], "2023": [2401618, 2277317], "2024": [2627009, 2449208]},
+  "Trade, hotels, transport and communication": {"2022": [4412008, 3264388], "2023": [4828505, 3714571], "2024": [5257396, 3997995]},
+  "Finance, real estate and professional services": {"2022": [5600439, 6018587], "2023": [6244153, 6673409], "2024": [6881866, 7549124]},
+  "Public administration and other services": {"2022": [3358901, 3037429], "2023": [3840370, 3404438], "2024": [4353290, 3711046]},
+  "Total": {"2022": [24646698, 23763761], "2023": [27412888, 26316103], "2024": [30022033, 28854467]},
+  "GDP": {"2022": [26890473, 26117627], "2023": [30122956, 28983909], "2024": [33068145, 31807309]}
+ }
+}

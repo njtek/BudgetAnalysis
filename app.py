@@ -72,6 +72,8 @@ with st.form("inputs"):
                 "(usually by afternoon). To use it sooner, select it and upload its PDFs in Settings.")
     year = st.selectbox("Budget year", _years, index=_first, format_func=lambda y: f"Budget {y} (FY{(y + 1) % 100:02d})")
     older = st.multiselect("Older years for trend charts", list(range(year - 1, year - 13, -1)), default=list(range(year - 1, year - 7, -1)))
+    gdp_series = st.radio("GDP for % of GDP ratios", ["new", "budget"], horizontal=True,
+                          format_func=lambda x: "MoSPI 2022-23 base (new series)" if x == "new" else "As printed in each Budget (2011-12 base)")
     st.markdown("**Market levels at the Budget (optional)**")
     c1, c2, c3 = st.columns(3)
     g10 = c1.text_input("10Y G-sec yield %")
@@ -210,7 +212,7 @@ if submitted:
             uploads[k] = (f.name, f.getvalue())
     jid = _start_job(dict(
         year=year, compare_years=older, api_key=key or None, market=market or None, model=model, provider=provider,
-        base_url=base_url, max_tokens=mt, use_tools=use_tools, search_keys=search_keys,
+        base_url=base_url, max_tokens=mt, use_tools=use_tools, search_keys=search_keys, gdp_series=gdp_series,
         data=DATA, uploads=uploads or None,
         store=STORE))
     st.session_state["job"] = jid

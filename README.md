@@ -21,6 +21,10 @@ See [DEPLOY.md](DEPLOY.md) (Streamlit Cloud, Secrets, Google login, allowlist). 
 ## Extra documents
 Receipt Budget (`allrec.pdf`), its Annexure 14 (`annex14.pdf`) and the Expenditure Profile can be fetched or uploaded in Settings. They add cess/surcharge, GST compensation cess, State-wise devolution, debt maturity, arrears and tax-expenditure sections. Parsers: `receipts_extra.py`; report: `report_extra.py`. Each budget revises the prior two years, so newer documents override stored figures.
 
+## GDP series
+% of GDP ratios use MoSPI's 2022-23 base series by default (back series to 2021-22, current series after; `configs/gdp_nas.json`, `nas.py`). A year MoSPI has not estimated yet takes the Budget's own nominal growth on MoSPI's latest level. The GDP each Budget prints (2011-12 base, `configs/gdp.json`) stays as the "budget" series: pick it in the app, or `detail.set_series("budget")`. The report's "New GDP Series" section and the Excel `GDP Series` sheet compare the two and show GVA sector shares; `configs/gdp_old_vs_new.json` holds MoSPI's own industry comparison of the two bases (press note of 27 Feb 2026).
+Refresh after a MoSPI release: `PYTHONPATH=src python -m budget.nas` reads the `mospi-nas/` pages from the public data branch of njtek/india-open-data.
+
 ## PowerPoint deck
 Up to 23 dense slides in the report's colours: charts and tables, icon cards with the analysis, and a one-line reading at the foot (`slides.py`, `pptx_kit.py`; icons from Lucide, ISC licence). Charts are editable. A slide is left out when its data is missing.
 To brand it, open **Insert > Header & Footer**, type your brand name in **Footer** and click **Apply to All**; it changes on every slide, the cover included. The same box edits the Budget name (**Date and time > Fixed**) and the slide number. On the cover, click the box at top right to add a logo. AI commentary goes in the speaker notes.
